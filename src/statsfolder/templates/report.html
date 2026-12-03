@@ -1,0 +1,827 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>{{ title }} | statsfolder</title>
+  <style>
+    :root { --bg:#0b1020; --panel:#121a2e; --ink:#eaf0ff; --muted:#9baac4; --line:#27334b; --accent:#38bdf8; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.6 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    body.light { --bg:#f3f6fc; --panel:#fff; --ink:#17243d; --muted:#52627d; --line:#dce4ef; --accent:#0369a1; }
+    .shell { max-width:1320px; margin:auto; padding:36px 32px 60px; }
+    header { display:flex; justify-content:space-between; align-items:center; gap:24px; margin-bottom:38px; }
+    .brand { font-weight:800; font-size:20px; letter-spacing:-.6px; }
+    .brand span { color:var(--accent); }
+    .eyebrow { color:var(--accent); font-size:11px; font-weight:750; letter-spacing:2px; text-transform:uppercase; }
+    h1 { font-size:clamp(28px,4vw,46px); line-height:1.15; letter-spacing:-1.5px; margin:12px 0; }
+    h2 { font-size:18px; margin:0; letter-spacing:-.4px; }
+    p { margin:6px 0; }
+    .muted, .subtitle { color:var(--muted); }
+    .root { overflow-wrap:anywhere; font-family:ui-monospace,SFMono-Regular,monospace; font-size:13px; }
+    .hero { margin-bottom:26px; }
+    .badge { display:inline-block; border:1px solid var(--line); border-radius:20px; padding:4px 12px; color:var(--muted); font-size:12px; }
+    button, input, select { font:inherit; color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:9px; padding:9px 13px; }
+    button { cursor:pointer; }
+    button:hover { border-color:var(--accent); }
+    button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+    .metrics { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:24px; }
+    .card { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:24px; min-width:0; }
+    .metric { position:relative; overflow:hidden; }
+    .metric:before { content:""; position:absolute; top:0; left:24px; width:36px; height:3px; background:var(--accent); }
+    .metric .value { display:block; font-size:30px; font-weight:750; letter-spacing:-1px; margin:6px 0; }
+    .metric .label { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:1px; }
+    .metric small { color:var(--muted); }
+    .grid { display:grid; grid-template-columns:1fr 1.25fr; gap:24px; margin-bottom:24px; }
+    .section-head { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:20px; }
+    .donut-wrap { display:flex; align-items:center; flex-wrap:wrap; gap:24px; padding:12px 0 20px; }
+    .donut { width:180px; height:180px; flex-shrink:0; border-radius:50%; background:conic-gradient({{ gradient }}); display:grid; place-items:center; }
+    .donut-inner { width:138px; height:138px; border-radius:50%; background:var(--panel); display:flex; flex-direction:column; align-items:center; justify-content:center; }
+    .donut-inner strong { font-size:22px; }
+    .legend { flex:1; min-width:150px; }
+    .legend-row { display:flex; align-items:center; gap:8px; margin:9px 0; font-size:13px; }
+    .dot { width:9px; height:9px; border-radius:50%; flex-shrink:0; }
+    .legend-row .amount { margin-left:auto; color:var(--muted); white-space:nowrap; }
+    .table-wrap { overflow:auto; max-height:410px; }
+    table { width:100%; border-collapse:collapse; text-align:left; font-size:13px; }
+    th { position:sticky; top:0; background:var(--panel); color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.8px; z-index:1; }
+    th, td { padding:11px 10px; border-bottom:1px solid var(--line); }
+    td.path { min-width:160px; max-width:460px; overflow-wrap:anywhere; }
+    .number { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+    .insights { margin:0; padding-left:20px; }
+    .insights li { margin:8px 0; }
+    .bar { height:4px; background:var(--line); border-radius:4px; margin-top:6px; overflow:hidden; }
+    .bar span { display:block; height:100%; background:var(--accent); }
+    .controls { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:18px; }
+    .controls input { flex:1; min-width:180px; }
+    .kind { color:var(--accent); font-size:11px; text-transform:uppercase; }
+    .extension-link, .type-folder-toggle { color:var(--accent); text-align:left; overflow-wrap:anywhere; }
+    .extension-link { border:0; background:none; padding:0; text-decoration:underline; text-underline-offset:3px; }
+    tr[data-extension] { cursor:pointer; }
+    tr[data-extension]:hover { background:var(--bg); }
+    .type-files { padding:12px; background:var(--bg); border-radius:10px; }
+    .type-files .table-wrap { max-height:320px; }
+    .type-files th { background:var(--bg); }
+    .treemap { position:relative; height:420px; margin:16px 0; }
+    .treemap-tile { position:absolute; border:0; border-radius:6px; padding:0; min-width:0; min-height:0; overflow:hidden; box-shadow:inset 0 0 0 2px var(--panel); color:#fff; text-align:left; line-height:1.3; }
+    .treemap-tile:hover { box-shadow:inset 0 0 0 2px #fff; }
+    .treemap-tile:focus-visible { z-index:2; outline-offset:-4px; }
+    .treemap-tile strong, .treemap-tile span { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin:8px 8px 0; }
+    .treemap-tile span { font-size:12px; margin-top:5px; }
+    .treemap-crumbs { display:flex; flex-wrap:wrap; gap:8px; overflow-wrap:anywhere; }
+    .treemap-crumbs button { max-width:100%; overflow-wrap:anywhere; }
+    .empty { text-align:center; color:var(--muted); padding:28px; }
+    .warning { border:1px solid #b7791f; background:var(--panel); border-radius:12px; padding:16px 20px; margin-bottom:24px; }
+    summary { cursor:pointer; font-weight:650; }
+    footer { margin-top:30px; color:var(--muted); font-size:12px; display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+    .inventory { margin-bottom:24px; }
+    .inventory .table-wrap { max-height:520px; }
+    [hidden] { display:none !important; }
+    @media(max-width:900px) { .grid { grid-template-columns:1fr; } .metrics { grid-template-columns:repeat(2,1fr); } }
+    @media(max-width:520px) { .shell { padding:20px 16px; } .card { padding:18px; } header { gap:10px; } .metric .value { font-size:25px; } .section-head { flex-wrap:wrap; } }
+    @media print { :root { --bg:#fff; --panel:#fff; --ink:#111; --muted:#444; --line:#ddd; } .shell { padding:0; } button,.controls { display:none; } .table-wrap { max-height:none !important; overflow:visible; } .card { break-inside:avoid; } .grid { display:block; } .grid .card { margin-bottom:20px; } }
+    @media print { .extension-link, .type-folder-toggle { display:inline; color:inherit; border:0; padding:0; } }
+    @media print { .treemap-tile { display:block; print-color-adjust:exact; } }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand">stats<span>folder</span><div class="eyebrow">Your storage, understood</div></div>
+    <button id="theme" type="button" aria-label="Toggle light theme" aria-pressed="false">Light / dark</button>
+  </header>
+  <section class="hero">
+    <span class="badge">{{ "Partial scan" if result.errors else "Scan complete" }} &middot; {{ "%.2f"|format(result.elapsed_seconds) }} seconds</span>
+    <h1>{{ title }}</h1>
+    <p class="subtitle">A clearer picture of what lives in your folders.</p>
+    <p class="root muted"><strong>Source folder:</strong> {{ root_name }} &middot; {{ result.root }}<br>{{ "{:,}".format(file_count) }} files in {{ "{:,}".format(result.folder_count) }} folders &middot; scanned {{ generated }}</p>
+  </section>
+  {% if result.scan_options.get("include") %}
+  <section class="warning" aria-label="Active inclusion filters">
+    <strong>Filtered scan</strong>
+    <p>Included patterns: {% for pattern in result.scan_options["include"] %}<code>{{ pattern }}</code>{% if not loop.last %}, {% endif %}{% endfor %}.</p>
+    <p>Matching folders include their contents. Other folders are searched but omitted unless they match. Statistics describe included entries only; exclusions and scan limits still apply.</p>
+  </section>
+  {% endif %}
+  {% if result.errors %}
+  <details class="warning">
+    <summary>Partial results &mdash; {{ result.errors|length }} filesystem errors</summary>
+    <ul>{% for error in result.errors[:200] %}<li><strong>{{ error.path }}</strong>: {{ error.message }}</li>{% endfor %}</ul>
+    {% if result.errors|length > 200 %}<p class="muted">Showing the first 200 errors.</p>{% endif %}
+  </details>
+  {% endif %}
+  <section class="metrics" aria-label="Scan statistics">
+    <div class="card metric"><span class="label">Total footprint</span><span class="value">{{ total|size }}</span><small>Logical size of regular files</small></div>
+    <div class="card metric"><span class="label">Files {{ "included" if result.scan_options.get("include") else "discovered" }}</span><span class="value">{{ "{:,}".format(file_count) }}</span><small>{{ result.empty_file_count }} empty files</small></div>
+    <div class="card metric"><span class="label">Folders {{ "included" if result.scan_options.get("include") else "explored" }}</span><span class="value">{{ "{:,}".format(result.folder_count) }}</span><small>Root folder not included</small></div>
+    <div class="card metric"><span class="label">Average file size</span><span class="value">{{ (total / file_count if file_count else 0)|size }}</span><small>Median {{ median|size }} &middot; {{ result.symlink_count }} symlinks not followed</small></div>
+    <div class="card metric"><span class="label">Oldest / newest file</span><span class="value" style="font-size:20px">{{ oldest.modified|date if oldest else "n/a" }}</span><small>{{ oldest.path if oldest else "" }}<br>Newest: {{ newest.modified|date if newest else "n/a" }}</small></div>
+    <div class="card metric"><span class="label">Not modified in 1+ year</span><span class="value">{{ stale|size }}</span><small>{{ stale|percent(total) }} of total</small></div>
+    {% if duplicates is not none %}<div class="card metric"><span class="label">Duplicate waste</span><span class="value">{{ dup_wasted|size }}</span><small>{{ duplicates|length }} sets</small></div>{% endif %}
+  </section>
+  {% if comparison is not none %}
+  <section class="card inventory">
+    <div class="section-head"><h2>Changes since previous scan</h2><span class="badge">{{ comparison.baseline_created_at }}</span></div>
+    <p>{{ comparison.count("new") }} new &middot; {{ comparison.count("removed") }} removed &middot; {{ comparison.count("changed") }} changed files &middot; Total size change: {{ "+" if comparison.size_delta > 0 else "" }}{{ comparison.size_delta|size }}</p>
+    <p class="muted">Changes are detected by relative path, file size, and modification time—not content hashes. Renames appear as removed and new files. Folder totals overlap.</p>
+    {% for warning in comparison.warnings %}<p class="warning">{{ warning }}</p>{% endfor %}
+    <h3>Folder growth and shrinkage</h3>
+    <div class="table-wrap">
+      <table aria-label="Folder size changes">
+        <thead><tr><th>Folder</th><th>Status</th><th class="number">Before</th><th class="number">Now</th><th class="number">Change</th></tr></thead>
+        <tbody>{% for row in comparison.folders %}
+          <tr><td class="path">{{ row.path }}</td><td>{{ row.status }}</td><td class="number">{{ row.before_size|size }}</td><td class="number">{{ row.after_size|size }}</td><td class="number">{{ "+" if row.size_delta > 0 else "" }}{{ row.size_delta|size }}</td></tr>
+        {% else %}<tr><td colspan="5" class="empty">No folder size changes.</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+    <h3>File type growth and shrinkage</h3>
+    <p class="muted">Which kinds of files grew since the baseline, largest growth first. Counts and sizes cover all scanned files of each type.</p>
+    <div class="table-wrap">
+      <table aria-label="File type size changes">
+        <thead><tr><th>Extension</th><th class="number">Files before</th><th class="number">Files now</th><th class="number">Before</th><th class="number">Now</th><th class="number">Change</th></tr></thead>
+        <tbody>{% for row in comparison.types %}
+          <tr><td>{{ row.extension }}</td><td class="number">{{ row.before_count }}</td><td class="number">{{ row.after_count }}</td><td class="number">{{ row.before_size|size }}</td><td class="number">{{ row.after_size|size }}</td><td class="number">{{ "+" if row.size_delta > 0 else "" }}{{ row.size_delta|size }}</td></tr>
+        {% else %}<tr><td colspan="6" class="empty">No file type changes.</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+    <h3>File changes</h3>
+    <div class="controls">
+      <input id="change-search" type="search" aria-label="Search changed paths" placeholder="Search changed paths...">
+      <select id="change-status" aria-label="Filter file changes"><option value="">All changes</option><option value="new">New</option><option value="removed">Removed</option><option value="changed">Changed</option></select>
+      <button id="export-changes" type="button">Export results CSV</button>
+    </div>
+    <div class="table-wrap">
+      <table aria-label="File changes" id="file-changes">
+        <thead><tr><th>File</th><th>Status</th><th class="number">Before</th><th class="number">Now</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p class="empty" id="no-changes" hidden>No matching file changes.</p>
+      <button type="button" id="more-changes" hidden>Show more</button>
+    </div>
+  </section>
+  <script type="application/json" id="changes-data">{{ comparison_data|tojson }}</script>
+  {% endif %}
+  {% if insights %}
+  <section class="card" style="margin-bottom:24px">
+    <div class="section-head"><h2>Key findings</h2></div>
+    <ul class="insights">{% for item in insights %}<li>{{ item }}</li>{% endfor %}</ul>
+  </section>
+  {% endif %}
+  <div class="grid">
+    <section class="card">
+      <div class="section-head"><h2>Storage composition</h2><span class="badge">{{ types|length }} types</span></div>
+      <div class="donut-wrap">
+        <div class="donut" role="img" aria-label="Storage by file extension; detailed values in the table below">
+          <div class="donut-inner"><strong>{{ total|size }}</strong><span class="muted">total storage</span></div>
+        </div>
+        <div class="legend">{% for segment in chart %}
+          <div class="legend-row"><span class="dot" style="background:{{ segment.color }}"></span><span>{{ segment.label }}</span><span class="amount">{{ segment.size|size }}</span></div>
+        {% endfor %}</div>
+      </div>
+      <div class="table-wrap">
+        <table aria-label="File extension statistics">
+          <thead><tr><th>Extension</th><th class="number">Files</th><th class="number">Size</th><th class="number">Share</th></tr></thead>
+          <tbody>{% for row in table_types %}<tr{% if row.extension in type_extensions %} data-extension="{{ row.extension }}"{% endif %}><td>{% if row.extension in type_extensions %}<button type="button" class="extension-link" aria-controls="type-locations">{{ row.extension }}</button>{% else %}{{ row.extension }}{% endif %}</td><td class="number">{{ row.count }}</td><td class="number">{{ row.size|size }}</td><td class="number">{{ row.size|percent(total) }}</td></tr>
+          {% else %}<tr><td colspan="4" class="empty">No regular files found.</td></tr>{% endfor %}
+          {% if result.small_count %}<tr><td>Skipped (&lt; {{ min_size|size }})</td><td class="number">{{ result.small_count }}</td><td class="number">{{ result.small_size|size }}</td><td class="number">not in total</td></tr>{% endif %}</tbody>
+        </table>
+      </div>
+      <p class="muted">Select an extension to see which folders contain those files.</p>
+    </section>
+    <section class="card">
+      <div class="section-head"><h2>Largest files</h2><span class="badge">Top {{ largest|length }}</span></div>
+      <p class="muted">Find the files making the biggest impact.</p>
+      <div class="table-wrap">
+        <table aria-label="Largest files">
+          <thead><tr><th>File path</th><th class="number">Size</th><th class="number">Share</th><th>Modified (UTC)</th></tr></thead>
+          <tbody>{% for entry in largest %}
+            <tr><td class="path">{{ entry.path }}<div class="bar"><span style="width:{{ "%.2f"|format(entry.size / (largest[0].size or 1) * 100) }}%"></span></div></td><td class="number">{{ entry.size|size }}</td><td class="number">{{ entry.size|percent(total) }}</td><td class="number">{{ entry.modified|date }}</td></tr>
+          {% else %}<tr><td colspan="4" class="empty">Nothing to show yet.</td></tr>{% endfor %}</tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+  <section class="card inventory" aria-labelledby="treemap-heading">
+    <div class="section-head"><h2 id="treemap-heading">Storage treemap</h2><select id="treemap-mode" aria-label="Group treemap by"><option value="folders">Folders</option><option value="types">File types</option></select></div>
+    <p class="muted">Area represents regular-file bytes. Select a folder or file type to drill down, or a file to find it in the explorer. Empty files and non-file entries have no area. Only scanned contents are included.</p>
+    <nav id="treemap-crumbs" class="treemap-crumbs" aria-label="Treemap location"></nav>
+    <p id="treemap-summary" class="muted" aria-live="polite"></p>
+    <div id="treemap" class="treemap" role="group" aria-label="Storage sized by file bytes"></div>
+    <p id="treemap-empty" class="empty" hidden>No non-empty regular files to display.</p>
+    <noscript><p class="muted">Enable JavaScript to explore the storage treemap.</p></noscript>
+  </section>
+  <section class="card inventory" id="type-locations" aria-labelledby="type-locations-heading">
+    <div class="section-head"><h2 id="type-locations-heading">Where these file types live</h2><span class="badge">Largest folders first</span></div>
+    <p class="muted">Choose any extension, including those outside the composition table. Files are grouped by their immediate containing folder, without counting parent folders twice. Expand a folder to see matching files, largest first.</p>
+    <div class="controls">
+      <input id="type-search" type="search" placeholder="Find an extension..." aria-label="Search extensions"{% if not types %} disabled{% endif %}>
+      <select id="type-extension" aria-label="Choose file extension"{% if not types %} disabled{% endif %}>{% for extension in type_extensions %}<option value="{{ extension }}">{{ extension }}</option>{% endfor %}</select>
+      <input id="type-folder-search" type="search" placeholder="Filter containing folders..." aria-label="Search file-type folders"{% if not types %} disabled{% endif %}>
+      <button id="export-type-folders" type="button">Export folders CSV</button>
+      <button id="export-type-files" type="button">Export matching files CSV</button>
+    </div>
+    <p id="type-summary" class="muted" aria-live="polite"></p>
+    <div class="table-wrap">
+      <table id="type-folders" aria-label="Containing folders for selected file type">
+        <thead><tr><th>Containing folder</th><th class="number">Matching files</th><th class="number">Matching size</th><th class="number">Share of selected type</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p id="type-empty" class="empty" hidden>No matching folders.</p>
+      <button id="more-type-folders" type="button" hidden>Show more folders</button>
+    </div>
+    <noscript><p class="muted">Enable JavaScript to explore folders by file type.</p></noscript>
+  </section>
+  <section class="card inventory">
+    <div class="section-head"><h2>File &amp; folder explorer</h2><span class="badge" id="entry-count">{{ result.entries|length }} entries</span></div>
+    <p class="muted">Folder sizes include all included regular files beneath them and can overlap. Symbolic links are not followed.</p>
+    <div class="controls">
+      <input id="search" type="search" placeholder="Search paths..." aria-label="Search file and folder paths">
+      <select id="kind" aria-label="Filter entry kind"><option value="">All entries</option><option value="file">Files</option><option value="folder">Folders</option><option value="symlink">Symbolic links</option><option value="other">Other</option></select>
+      <select id="sort" aria-label="Sort entries"><option value="path"{% if sort_by == "path" %} selected{% endif %}>Path A-Z</option><option value="size"{% if sort_by == "size" %} selected{% endif %}>Largest first</option><option value="modified"{% if sort_by == "modified" %} selected{% endif %}>Newest first</option></select>
+      <button id="export-entries" type="button">Export results CSV</button>
+    </div>
+    <noscript><p class="muted">JavaScript is required to browse the entry list.</p></noscript>
+    <div class="table-wrap">
+      <table id="explorer" aria-label="All scanned files and folders">
+        <thead><tr><th>Relative path</th><th>Kind</th><th class="number">Size</th><th>Modified (UTC)</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p class="empty" id="no-matches" {% if result.entries %}hidden{% endif %}>No matching entries.</p>
+      <p class="empty"><button type="button" id="more-entries" hidden>Show more</button></p>
+    </div>
+  </section>
+  <div class="grid">
+    <section class="card">
+      <div class="section-head"><h2>By age (last modified)</h2></div>
+      <table aria-label="Files by age"><thead><tr><th>Age</th><th class="number">Files</th><th class="number">Size</th><th class="number">Share</th></tr></thead>
+      <tbody>{% for r in age_buckets %}<tr><td>{{ r.label }}</td><td class="number">{{ r.count }}</td><td class="number">{{ r.size|size }}</td><td class="number">{{ r.size|percent(total) }}</td></tr>{% endfor %}</tbody></table>
+    </section>
+    <section class="card">
+      <div class="section-head"><h2>By file size</h2></div>
+      <table aria-label="Files by size"><thead><tr><th>Size range</th><th class="number">Files</th><th class="number">Size</th><th class="number">Share</th></tr></thead>
+      <tbody>{% for r in size_buckets %}<tr><td>{{ r.label }}</td><td class="number">{{ r.count }}</td><td class="number">{{ r.size|size }}</td><td class="number">{{ r.size|percent(total) }}</td></tr>{% endfor %}</tbody></table>
+    </section>
+  </div>
+  <section class="card inventory">
+    <div class="section-head"><h2>Where the bulk lives</h2><span class="badge">Top {{ direct_folders|length }}</span></div>
+    <p class="muted">Size of files directly inside each folder (subfolders not included).</p>
+    <div class="table-wrap">
+      <table aria-label="Direct folder sizes">
+        <thead><tr><th>Folder</th><th class="number">Files</th><th class="number">Size</th><th class="number">Share</th></tr></thead>
+        <tbody>{% for row in direct_folders %}<tr><td class="path">{{ row.path }}<div class="bar"><span style="width:{{ "%.2f"|format(row.size / (direct_folders[0].size or 1) * 100) }}%"></span></div></td><td class="number">{{ row.count }}</td><td class="number">{{ row.size|size }}</td><td class="number">{{ row.size|percent(total) }}</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+  </section>
+  {% if duplicates is not none %}
+  <section class="card inventory">
+    <div class="section-head"><h2>Duplicate files</h2><span class="badge">{{ duplicates|length }} sets</span></div>
+    <p class="muted">Identical content (SHA-256). Review before deleting; wasted space is what removing all but one copy would recover.</p>
+    <div class="table-wrap">
+      <table aria-label="Duplicate files">
+        <thead><tr><th>Locations</th><th class="number">Copies</th><th class="number">Each</th><th class="number">Wasted</th></tr></thead>
+        <tbody>{% for d in duplicates[:50] %}<tr><td class="path">{% for p in d.paths %}{{ p }}<br>{% endfor %}</td><td class="number">{{ d.copies }}</td><td class="number">{{ d.size|size }}</td><td class="number">{{ d.wasted|size }}</td></tr>
+        {% else %}<tr><td colspan="4" class="empty">No duplicates found.</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+  <section class="card inventory">
+    <div class="section-head"><h2>Folder footprint</h2><span class="badge">Top {{ folders|length }}</span></div>
+    <p class="muted">Recursive totals include all descendants. Parent and child rows overlap; do not add them together.</p>
+    <div class="table-wrap">
+      <table aria-label="Recursive folder sizes">
+        <thead><tr><th>Folder</th><th class="number">Files</th><th class="number">Size</th><th class="number">Share</th></tr></thead>
+        <tbody>{% for row in folders %}<tr><td class="path">{{ row.path }}<div class="bar"><span style="width:{{ "%.2f"|format(row.size / (total or 1) * 100) }}%"></span></div></td><td class="number">{{ row.count }}</td><td class="number">{{ row.size|size }}</td><td class="number">{{ row.size|percent(total) }}</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+  </section>
+  <section class="card inventory">
+    <div class="section-head"><h2>Folder modification timeline</h2><span class="badge">{{ folder_modifications|length }} folders</span></div>
+    <p class="muted">Included subfolders, including those with no regular files, sorted by folder modification time, oldest first.</p>
+    <p class="muted">A folder's timestamp reflects changes to its direct entries, not edits to existing files. Latest file change includes all descendants. Old dates alone do not mean a folder is safe to delete.</p>
+    <div class="controls">
+      <select id="folder-order" aria-label="Sort folders by modification date">
+        <option value="oldest">Oldest folder first</option>
+        <option value="newest">Newest folder first</option>
+      </select>
+      <button id="export-folders" type="button">Export timeline CSV</button>
+    </div>
+    <div class="table-wrap">
+      <table id="folder-modifications" aria-label="Folders by last modification date">
+        <thead><tr><th>Folder</th><th>Folder modified (UTC)</th><th>Latest file change (UTC)</th><th class="number">Files</th><th class="number">Size</th></tr></thead>
+        <tbody>{% if not folder_modifications %}<tr><td colspan="5" class="empty">No subfolders found.</td></tr>{% endif %}</tbody>
+      </table>
+      <p class="empty"><button type="button" id="more-folders" hidden>Show more</button></p>
+    </div>
+  </section>
+  <section class="card">
+    <div class="section-head"><h2>Folder activity</h2><span class="badge" id="activity-count">{{ folder_modifications|length }} folders</span></div>
+    <p class="muted">Latest observed change anywhere in each folder, including its own timestamp, descendant folders, files, and links. Age is measured at scan time; future dates show 0 days. Oldest activity first by default.</p>
+    <p class="muted">Excluded or unreadable contents are not included. No observed files does not guarantee an empty tree. Inactivity does not prove a folder is safe to delete.</p>
+    <div class="controls">
+      <input id="activity-search" type="search" placeholder="Search folders..." aria-label="Search folder activity">
+      <select id="activity-age" aria-label="Minimum folder inactivity"><option value="0">Any age</option><option value="180">Unchanged for 6 months (180 days)</option><option value="365">Unchanged for 1 year (365 days)</option><option value="730">Unchanged for 2 years (730 days)</option></select>
+      <select id="activity-size" aria-label="Minimum folder size"><option value="0">Any size</option><option value="104857600">At least 100 MiB</option><option value="1073741824">At least 1 GiB</option></select>
+      <select id="activity-sort" aria-label="Sort folder activity"><option value="oldest">Oldest activity first</option><option value="newest">Newest activity first</option><option value="size">Largest folders first</option></select>
+      <button id="export-activity" type="button">Export results CSV</button>
+    </div>
+    <div class="table-wrap">
+      <table id="folder-activity" aria-label="Recursive folder activity">
+        <thead><tr><th>Folder</th><th>Latest activity (UTC)</th><th class="number">Days unchanged</th><th class="number">Observed files</th><th class="number">Size</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p class="empty" id="no-activity" hidden>No folders match these filters.</p>
+      <button type="button" id="more-activity" hidden>Show more</button>
+    </div>
+    <noscript><p class="muted">Enable JavaScript to browse folder activity.</p></noscript>
+  </section>
+  <script type="application/json" id="entries-data">{{ entries_data|tojson }}</script>
+  <script type="application/json" id="folders-data">{{ folders_data|tojson }}</script>
+  <script type="application/json" id="activity-data">{{ activity_data|tojson }}</script>
+  <footer><span>Generated {{ result.created_at }} &middot; {{ result.excluded_count }} entries pruned{% if result.small_count %} &middot; {{ result.small_count }} files under {{ min_size|size }} ignored ({{ result.small_size|size }}){% endif %}</span><span>statsfolder &middot; Offline by design. No external assets.</span></footer>
+</div>
+<script>
+  "use strict";
+  const theme = document.getElementById("theme");
+  theme.addEventListener("click", () => {
+    const light = document.body.classList.toggle("light");
+    theme.setAttribute("aria-pressed", String(light));
+  });
+  const PAGE = 500;
+  const UNITS = ["B", "KiB", "MiB", "GiB", "TiB", "PiB"];
+  const KINDS = ["file", "folder", "symlink", "other"];
+  const formatSize = size => {
+    let value = size, unit = 0;
+    while (Math.abs(value) >= 1024 && unit < UNITS.length - 1) { value /= 1024; unit++; }
+    return unit === 0 ? `${value.toLocaleString()} B`
+      : `${value.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})} ${UNITS[unit]}`;
+  };
+  const formatDate = ts => new Date(ts * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC";
+  const cell = (row, text, className) => {
+    const td = row.insertCell();
+    td.textContent = text;
+    if (className) td.className = className;
+  };
+  const byPath = (a, b) => a[0].localeCompare(b[0]);
+  function csvField(value) {
+    let text = String(value ?? "");
+    // Keep untrusted paths from becoming formulas when opened in a spreadsheet.
+    if (/^[\s\u0000-\u001f]*[=+\-@]|^[\t\r\n]/.test(text)) text = "'" + text;
+    return '"' + text.replaceAll('"', '""') + '"';
+  }
+  function downloadCsv(name, headers, rows) {
+    const text = "\ufeff" + [headers, ...rows].map(row => row.map(csvField).join(",")).join("\r\n") + "\r\n";
+    const url = URL.createObjectURL(new Blob([text], {type: "text/csv;charset=utf-8"}));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `statsfolder-${name}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  // Rows are built on demand from compact JSON so large scans stay small and fast.
+  const entries = JSON.parse(document.getElementById("entries-data").textContent);
+  const folderSizes = new Map(JSON.parse(document.getElementById("folders-data").textContent)
+    .map(([path, , , , size]) => [path, size]));
+  const entrySize = entry => entry[1] === 1 ? folderSizes.get(entry[0]) ?? 0 : entry[2];
+  const typeSearch = document.getElementById("type-search");
+  const typeSelect = document.getElementById("type-extension");
+  const typeFolderSearch = document.getElementById("type-folder-search");
+  const typeBody = document.querySelector("#type-folders tbody");
+  const typeSummary = document.getElementById("type-summary");
+  const typeMore = document.getElementById("more-type-folders");
+  const extensionNames = Array.from(typeSelect.options, option => option.value);
+  let typeGroups = [], typeMatches = [], typeShown = 0, typeTotal = 0, typeFileCount = 0;
+
+  function fileDetails(group) {
+    const container = document.createElement("div");
+    container.className = "type-files";
+    const wrap = document.createElement("div");
+    wrap.className = "table-wrap";
+    const table = document.createElement("table");
+    table.setAttribute("aria-label", `Matching files in ${group.path}`);
+    const head = table.createTHead().insertRow();
+    for (const label of ["File path", "Size", "Modified (UTC)"]) {
+      const th = document.createElement("th");
+      th.scope = "col";
+      th.textContent = label;
+      head.appendChild(th);
+    }
+    const body = table.createTBody();
+    const more = document.createElement("button");
+    more.type = "button";
+    more.textContent = "Show more files";
+    more.setAttribute("aria-label", `Show more files in ${group.path}`);
+    let displayed = 0;
+    function appendFiles() {
+      const fragment = document.createDocumentFragment();
+      for (const [path, , size, modified] of group.files.slice(displayed, displayed + PAGE)) {
+        const row = document.createElement("tr");
+        cell(row, path, "path");
+        cell(row, formatSize(size), "number");
+        cell(row, formatDate(modified), "number");
+        fragment.appendChild(row);
+      }
+      displayed = Math.min(group.files.length, displayed + PAGE);
+      body.appendChild(fragment);
+      more.hidden = displayed >= group.files.length;
+    }
+    more.addEventListener("click", appendFiles);
+    wrap.appendChild(table);
+    container.append(wrap, more);
+    appendFiles();
+    return container;
+  }
+  function appendTypeFolders() {
+    const fragment = document.createDocumentFragment();
+    for (const group of typeMatches.slice(typeShown, typeShown + PAGE)) {
+      const row = document.createElement("tr");
+      row.className = "type-folder-row";
+      const pathCell = row.insertCell();
+      pathCell.className = "path";
+      const toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "type-folder-toggle";
+      toggle.textContent = group.path;
+      toggle.setAttribute("aria-expanded", "false");
+      toggle.setAttribute("aria-label", `Show matching files in ${group.path}`);
+      pathCell.appendChild(toggle);
+      cell(row, group.files.length.toLocaleString(), "number");
+      cell(row, formatSize(group.size), "number");
+      cell(row, typeTotal ? `${(group.size / typeTotal * 100).toFixed(1)}%` : "0%", "number");
+      const detailRow = document.createElement("tr");
+      detailRow.hidden = true;
+      const detailCell = detailRow.insertCell();
+      detailCell.colSpan = 4;
+      toggle.addEventListener("click", () => {
+        if (!detailCell.childElementCount) detailCell.appendChild(fileDetails(group));
+        detailRow.hidden = !detailRow.hidden;
+        toggle.setAttribute("aria-expanded", String(!detailRow.hidden));
+      });
+      fragment.append(row, detailRow);
+    }
+    typeShown = Math.min(typeMatches.length, typeShown + PAGE);
+    typeBody.appendChild(fragment);
+    typeMore.hidden = typeShown >= typeMatches.length;
+  }
+  function filterTypeFolders() {
+    const query = typeFolderSearch.value.toLocaleLowerCase();
+    typeMatches = typeGroups.filter(group => group.path.toLocaleLowerCase().includes(query));
+    typeBody.replaceChildren();
+    typeShown = 0;
+    typeSummary.textContent = typeSelect.value
+      ? `${typeSelect.value}: ${typeFileCount.toLocaleString()} files, ${formatSize(typeTotal)} in ${typeGroups.length.toLocaleString()} folders (${typeMatches.length.toLocaleString()} matching the folder filter). Shares use all matching files, regardless of folder filtering.`
+      : extensionNames.length ? "No extensions match your search." : "No regular files found.";
+    document.getElementById("type-empty").hidden = typeMatches.length !== 0;
+    document.getElementById("export-type-folders").disabled = typeMatches.length === 0;
+    document.getElementById("export-type-files").disabled = typeMatches.length === 0;
+    appendTypeFolders();
+  }
+  function groupTypeFiles() {
+    const index = extensionNames.indexOf(typeSelect.value);
+    const groups = new Map();
+    typeTotal = 0;
+    typeFileCount = 0;
+    for (const entry of entries) {
+      if (entry[1] !== 0 || entry[4] !== index) continue;
+      const slash = entry[0].lastIndexOf("/");
+      const path = slash === -1 ? "." : entry[0].slice(0, slash);
+      if (!groups.has(path)) groups.set(path, {path, size: 0, files: []});
+      const group = groups.get(path);
+      group.size += entry[2];
+      group.files.push(entry);
+      typeTotal += entry[2];
+      typeFileCount++;
+    }
+    typeGroups = Array.from(groups.values()).sort((a, b) => b.size - a.size || a.path.localeCompare(b.path));
+    for (const group of typeGroups) group.files.sort((a, b) => b[2] - a[2] || byPath(a, b));
+    filterTypeFolders();
+  }
+  function filterExtensions(preferred = typeSelect.value) {
+    const query = typeSearch.value.toLocaleLowerCase();
+    const choices = extensionNames.filter(extension => extension.toLocaleLowerCase().includes(query));
+    typeSelect.replaceChildren();
+    for (const extension of choices) {
+      const option = document.createElement("option");
+      option.value = extension;
+      option.textContent = extension;
+      typeSelect.appendChild(option);
+    }
+    typeSelect.disabled = choices.length === 0;
+    if (choices.includes(preferred)) typeSelect.value = preferred;
+    groupTypeFiles();
+  }
+  typeSearch.addEventListener("input", () => filterExtensions());
+  typeSelect.addEventListener("change", groupTypeFiles);
+  typeFolderSearch.addEventListener("input", filterTypeFolders);
+  typeMore.addEventListener("click", appendTypeFolders);
+  document.querySelector('table[aria-label="File extension statistics"]').addEventListener("click", event => {
+    const row = event.target.closest("tr[data-extension]");
+    if (!row) return;
+    typeSearch.value = "";
+    typeFolderSearch.value = "";
+    filterExtensions(row.dataset.extension);
+    document.getElementById("type-locations").scrollIntoView({block: "start"});
+    typeSelect.focus({preventScroll: true});
+  });
+  groupTypeFiles();
+  document.getElementById("export-type-folders").addEventListener("click", () => downloadCsv(
+    "type-folders", ["folder", "extension", "file_count", "size_bytes", "share_percent"],
+    typeMatches.map(group => [group.path, typeSelect.value, group.files.length, group.size,
+      typeTotal ? (group.size / typeTotal * 100).toFixed(6) : 0])));
+  document.getElementById("export-type-files").addEventListener("click", () => downloadCsv(
+    "type-files", ["path", "extension", "size_bytes", "modified_utc"],
+    typeMatches.flatMap(group => group.files.map(([path, , size, modified]) =>
+      [path, typeSelect.value, size, new Date(modified * 1000).toISOString()]))));
+
+  const tbody = document.querySelector("#explorer tbody");
+  const search = document.getElementById("search");
+  const kind = document.getElementById("kind");
+  const sort = document.getElementById("sort");
+  const counter = document.getElementById("entry-count");
+  const moreEntries = document.getElementById("more-entries");
+  const noMatches = document.getElementById("no-matches");
+  counter.setAttribute("aria-live", "polite");
+  let matches = [], shown = 0;
+  function appendEntries() {
+    const fragment = document.createDocumentFragment();
+    for (const [path, k, size, modified] of matches.slice(shown, shown + PAGE)) {
+      const row = document.createElement("tr");
+      cell(row, path, "path");
+      cell(row, KINDS[k], "kind");
+      cell(row, k === 0 || k === 1 ? formatSize(k === 1 ? folderSizes.get(path) ?? 0 : size) : "\u2014", "number");
+      cell(row, formatDate(modified), "number");
+      fragment.appendChild(row);
+    }
+    shown = Math.min(matches.length, shown + PAGE);
+    tbody.appendChild(fragment);
+    moreEntries.hidden = shown >= matches.length;
+    counter.textContent = `${matches.length.toLocaleString()} of ${entries.length.toLocaleString()} entries`;
+    noMatches.hidden = matches.length !== 0;
+    document.getElementById("export-entries").disabled = matches.length === 0;
+  }
+  function refreshEntries() {
+    const query = search.value.toLocaleLowerCase();
+    const wanted = kind.value === "" ? -1 : KINDS.indexOf(kind.value);
+    matches = entries.filter(entry =>
+      (wanted === -1 || entry[1] === wanted) && entry[0].toLocaleLowerCase().includes(query));
+    if (sort.value === "size") matches.sort((a, b) => entrySize(b) - entrySize(a) || byPath(a, b));
+    else if (sort.value === "modified") matches.sort((a, b) => b[3] - a[3] || byPath(a, b));
+    else matches.sort(byPath);
+    tbody.replaceChildren();
+    shown = 0;
+    appendEntries();
+  }
+  search.addEventListener("input", refreshEntries);
+  kind.addEventListener("change", refreshEntries);
+  sort.addEventListener("change", refreshEntries);
+  moreEntries.addEventListener("click", appendEntries);
+  refreshEntries();
+  document.getElementById("export-entries").addEventListener("click", () => downloadCsv(
+    "entries", ["path", "kind", "size_bytes", "modified_utc"],
+    matches.map(entry => [
+      entry[0], KINDS[entry[1]], entry[1] <= 1 ? entrySize(entry) : "",
+      new Date(entry[3] * 1000).toISOString()
+    ])));
+
+  const treemap = document.getElementById("treemap");
+  const treemapMode = document.getElementById("treemap-mode");
+  const treemapCrumbs = document.getElementById("treemap-crumbs");
+  let treemapTrail = [];
+  function treeNode(name) {
+    return {name, size: 0, children: new Map()};
+  }
+  function buildTreemap() {
+    const root = treeNode("All scanned files");
+    for (const [path, k, size, , extension] of entries) {
+      if (k !== 0 || size <= 0) continue;
+      const parts = path.split("/");
+      if (treemapMode.value === "types") parts.unshift(extensionNames[extension]);
+      let node = root;
+      node.size += size;
+      for (let index = 0; index < parts.length; index++) {
+        const name = parts[index];
+        if (!node.children.has(name)) node.children.set(name, treeNode(name));
+        node = node.children.get(name);
+        node.size += size;
+        if (index === parts.length - 1) node.path = path;
+      }
+    }
+    treemapTrail = [root];
+    renderTreemap();
+  }
+  function renderTreemap() {
+    const current = treemapTrail[treemapTrail.length - 1];
+    treemap.replaceChildren();
+    treemapCrumbs.replaceChildren();
+    treemapTrail.forEach((node, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = node.name;
+      if (index === treemapTrail.length - 1) button.setAttribute("aria-current", "location");
+      button.addEventListener("click", () => {
+        treemapTrail = treemapTrail.slice(0, index + 1);
+        renderTreemap();
+        treemapCrumbs.lastElementChild.focus();
+      });
+      treemapCrumbs.appendChild(button);
+    });
+    let nodes = Array.from(current.children.values()).sort((a, b) => b.size - a.size || a.name.localeCompare(b.name));
+    const count = nodes.length;
+    // Bound the DOM without dropping small files: the remainder can be opened.
+    if (nodes.length > 120) {
+      const rest = nodes.slice(119);
+      nodes = [...nodes.slice(0, 119), {
+        name: `Other ${rest.length.toLocaleString()} items`,
+        size: rest.reduce((sum, node) => sum + node.size, 0),
+        children: new Map(rest.map((node, index) => [index, node]))
+      }];
+    }
+    document.getElementById("treemap-summary").textContent =
+      `${current.name}: ${formatSize(current.size)}, ${count.toLocaleString()} items. Tile sizes are relative to this view.`;
+    document.getElementById("treemap-empty").hidden = current.size > 0;
+    treemap.hidden = current.size === 0;
+    const colors = new Map(nodes.map((node, index) => [node, `hsl(${index * 137.508 % 360}, 55%, 30%)`]));
+    const mapWidth = treemap.clientWidth, mapHeight = treemap.clientHeight;
+    function layout(items, x, y, width, height) {
+      if (!items.length) return;
+      if (items.length === 1) {
+        const node = items[0];
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "treemap-tile";
+        button.style.cssText = `left:${x}%;top:${y}%;width:${width}%;height:${height}%;background:${colors.get(node)}`;
+        const description = `${node.name}: ${formatSize(node.size)} (${(node.size / current.size * 100).toFixed(1)}%). ${node.path === undefined ? "Open group" : "Find file in explorer"}`;
+        button.title = description;
+        button.setAttribute("aria-label", description);
+        const label = document.createElement("strong");
+        label.textContent = node.name;
+        const size = document.createElement("span");
+        size.textContent = formatSize(node.size);
+        button.append(label, size);
+        button.addEventListener("click", () => {
+          if (node.path !== undefined) {
+            search.value = node.path;
+            kind.value = "file";
+            refreshEntries();
+            search.scrollIntoView({block: "center"});
+            search.focus({preventScroll: true});
+          } else {
+            treemapTrail.push(node);
+            renderTreemap();
+            treemap.querySelector("button")?.focus({preventScroll: true});
+          }
+        });
+        treemap.appendChild(button);
+        return;
+      }
+      const total = items.reduce((sum, node) => sum + node.size, 0);
+      let split = 1, subtotal = items[0].size;
+      while (split < items.length - 1 && subtotal + items[split].size / 2 < total / 2) {
+        subtotal += items[split++].size;
+      }
+      const ratio = subtotal / total;
+      const horizontal = width * mapWidth >= height * mapHeight;
+      if (horizontal) {
+        layout(items.slice(0, split), x, y, width * ratio, height);
+        layout(items.slice(split), x + width * ratio, y, width * (1 - ratio), height);
+      } else {
+        layout(items.slice(0, split), x, y, width, height * ratio);
+        layout(items.slice(split), x, y + height * ratio, width, height * (1 - ratio));
+      }
+    }
+    layout(nodes, 0, 0, 100, 100);
+  }
+  treemapMode.addEventListener("change", buildTreemap);
+  buildTreemap();
+  new ResizeObserver(() => renderTreemap()).observe(treemap);
+
+  const folders = JSON.parse(document.getElementById("folders-data").textContent);
+  const folderBody = document.querySelector("#folder-modifications tbody");
+  const folderOrder = document.getElementById("folder-order");
+  const moreFolders = document.getElementById("more-folders");
+  let folderShown = 0;
+  function appendFolders() {
+    const fragment = document.createDocumentFragment();
+    for (const [path, modified, latest, count, size] of folders.slice(folderShown, folderShown + PAGE)) {
+      const row = document.createElement("tr");
+      cell(row, path, "path");
+      cell(row, formatDate(modified), "number");
+      cell(row, latest === null ? "No regular files" : formatDate(latest), "number");
+      cell(row, String(count), "number");
+      cell(row, formatSize(size), "number");
+      fragment.appendChild(row);
+    }
+    folderShown = Math.min(folders.length, folderShown + PAGE);
+    folderBody.appendChild(fragment);
+    moreFolders.hidden = folderShown >= folders.length;
+  }
+  function refreshFolders() {
+    const direction = folderOrder.value === "oldest" ? 1 : -1;
+    folders.sort((a, b) => direction * (a[1] - b[1]) || byPath(a, b));
+    folderBody.replaceChildren();
+    folderShown = 0;
+    appendFolders();
+  }
+  folderOrder.addEventListener("change", refreshFolders);
+  moreFolders.addEventListener("click", appendFolders);
+  if (folders.length) refreshFolders();
+  document.getElementById("export-folders").disabled = folders.length === 0;
+  document.getElementById("export-folders").addEventListener("click", () => downloadCsv(
+    "folder-timeline", ["folder", "modified_utc", "latest_file_modified_utc", "file_count", "size_bytes"],
+    folders.map(([path, modified, latest, count, size]) => [path, new Date(modified * 1000).toISOString(),
+      latest === null ? "" : new Date(latest * 1000).toISOString(), count, size])));
+
+  const activity = JSON.parse(document.getElementById("activity-data").textContent);
+  const activityBody = document.querySelector("#folder-activity tbody");
+  const activitySearch = document.getElementById("activity-search");
+  const activityAge = document.getElementById("activity-age");
+  const activitySize = document.getElementById("activity-size");
+  const activitySort = document.getElementById("activity-sort");
+  const activityMore = document.getElementById("more-activity");
+  const activityCount = document.getElementById("activity-count");
+  activityCount.setAttribute("aria-live", "polite");
+  let activityMatches = [], activityShown = 0;
+  function appendActivity() {
+    const fragment = document.createDocumentFragment();
+    for (const [path, latest, age, count, size] of activityMatches.slice(activityShown, activityShown + PAGE)) {
+      const row = document.createElement("tr");
+      cell(row, path, "path");
+      cell(row, formatDate(latest), "number");
+      cell(row, String(age), "number");
+      cell(row, String(count), "number");
+      cell(row, formatSize(size), "number");
+      fragment.appendChild(row);
+    }
+    activityShown = Math.min(activityMatches.length, activityShown + PAGE);
+    activityBody.appendChild(fragment);
+    activityMore.hidden = activityShown >= activityMatches.length;
+  }
+  function refreshActivity() {
+    const query = activitySearch.value.toLocaleLowerCase();
+    activityMatches = activity.filter(row =>
+      row[0].toLocaleLowerCase().includes(query)
+      && row[2] >= Number(activityAge.value) && row[4] >= Number(activitySize.value));
+    activityMatches.sort((a, b) =>
+      (activitySort.value === "size" ? b[4] - a[4]
+        : (activitySort.value === "newest" ? -1 : 1) * (a[1] - b[1])) || byPath(a, b));
+    activityBody.replaceChildren();
+    activityShown = 0;
+    activityCount.textContent = `${activityMatches.length} of ${activity.length} folders`;
+    document.getElementById("no-activity").hidden = activityMatches.length !== 0;
+    document.getElementById("export-activity").disabled = activityMatches.length === 0;
+    appendActivity();
+  }
+  activitySearch.addEventListener("input", refreshActivity);
+  [activityAge, activitySize, activitySort].forEach(control => control.addEventListener("change", refreshActivity));
+  activityMore.addEventListener("click", appendActivity);
+  refreshActivity();
+  document.getElementById("export-activity").addEventListener("click", () => downloadCsv(
+    "folder-activity", ["folder", "latest_activity_utc", "days_unchanged", "file_count", "size_bytes"],
+    activityMatches.map(([path, latest, age, count, size]) =>
+      [path, new Date(latest * 1000).toISOString(), age, count, size])));
+
+  const changesElement = document.getElementById("changes-data");
+  if (changesElement) {
+    const changes = JSON.parse(changesElement.textContent);
+    const body = document.querySelector("#file-changes tbody");
+    const query = document.getElementById("change-search");
+    const status = document.getElementById("change-status");
+    const more = document.getElementById("more-changes");
+    let filtered = [], displayed = 0;
+    function appendChanges() {
+      const fragment = document.createDocumentFragment();
+      for (const [path, kind, before, after] of filtered.slice(displayed, displayed + PAGE)) {
+        const row = document.createElement("tr");
+        cell(row, path, "path");
+        cell(row, kind, "kind");
+        cell(row, before === null ? "\u2014" : formatSize(before), "number");
+        cell(row, after === null ? "\u2014" : formatSize(after), "number");
+        fragment.appendChild(row);
+      }
+      displayed = Math.min(filtered.length, displayed + PAGE);
+      body.appendChild(fragment);
+      more.hidden = displayed >= filtered.length;
+    }
+    function refreshChanges() {
+      filtered = changes.filter(row => row[0].toLocaleLowerCase().includes(query.value.toLocaleLowerCase())
+        && (!status.value || row[1] === status.value));
+      body.replaceChildren();
+      displayed = 0;
+      document.getElementById("no-changes").hidden = filtered.length !== 0;
+      document.getElementById("export-changes").disabled = filtered.length === 0;
+      appendChanges();
+    }
+    query.addEventListener("input", refreshChanges);
+    status.addEventListener("change", refreshChanges);
+    more.addEventListener("click", appendChanges);
+    refreshChanges();
+    document.getElementById("export-changes").addEventListener("click", () => downloadCsv(
+      "file-changes", ["path", "status", "before_size_bytes", "after_size_bytes"], filtered));
+  }
+</script>
+</body>
+</html>
