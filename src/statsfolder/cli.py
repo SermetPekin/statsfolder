@@ -217,7 +217,8 @@ more examples: https://github.com/SermetPekin/statsfolder/blob/main/USAGE.md""",
         filled = int(fraction * 20)
         bar = "#" * filled + "-" * (20 - filled)
         print(
-            f"\rScanning [{bar}] {fraction:4.0%} | {event.files:,} files | {event.folders:,} folders | "
+            f"\rScanning [{bar}] {fraction:4.0%} | {event.files:,} files | "
+            f"{event.folders:,} folders | "
             f"{format_size(event.total_size)} | {path[:100]}",
             end="\033[K" if sys.stderr.isatty() else "\n",
             file=sys.stderr,
@@ -342,6 +343,7 @@ more examples: https://github.com/SermetPekin/statsfolder/blob/main/USAGE.md""",
                 )
         for warning in comparison.warnings:
             print(f"Warning: {warning}", file=sys.stderr)
-    if args.open and output is not None and not (args.json or args.csv) and not webbrowser.open(output.as_uri()):
-        print("Warning: Could not open a browser; open the report manually.", file=sys.stderr)
+    if args.open and output is not None and not (args.json or args.csv):
+        if not webbrowser.open(output.as_uri()):
+            print("Warning: Could not open a browser; open the report manually.", file=sys.stderr)
     return 2 if result.errors else 0

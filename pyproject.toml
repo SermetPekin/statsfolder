@@ -1,6 +1,6 @@
 [project]
 name = "statsfolder"
-version = "0.1.16"
+version = "0.1.17"
 description = "Beautiful, offline folder analytics with HTML reports and an optional Streamlit dashboard."
 readme = "README.md"
 authors = [
