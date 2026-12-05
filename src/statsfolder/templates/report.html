@@ -5,103 +5,204 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
   <title>{{ title }} | statsfolder</title>
+  <script>try { const saved = localStorage.getItem("statsfolder-theme"); if (saved) document.documentElement.dataset.theme = saved; } catch (error) {}</script>
   <style>
-    :root { --bg:#0b1020; --panel:#121a2e; --ink:#eaf0ff; --muted:#9baac4; --line:#27334b; --accent:#38bdf8; }
+    /* Light is the base; dark follows the OS unless the reader picks a theme. */
+    :root {
+      color-scheme:light;
+      --bg:#ffffff; --panel:#ffffff; --subtle:#f5f5f6; --ink:#18181b; --muted:#71717a; --faint:#a1a1aa;
+      --line:#ececef; --line-strong:#d9d9de; --accent:#4f46e5; --accent-soft:rgba(79,70,229,.10);
+      --good:#16a34a; --warn:#d97706; --shadow:0 1px 2px rgba(24,24,27,.04);
+    }
+    @media (prefers-color-scheme:dark) {
+      :root:not([data-theme="light"]) {
+        color-scheme:dark;
+        --bg:#0b0b0d; --panel:#0b0b0d; --subtle:#161619; --ink:#ececf0; --muted:#8b8b94; --faint:#5c5c66;
+        --line:#1f1f23; --line-strong:#2c2c32; --accent:#8b8cf8; --accent-soft:rgba(139,140,248,.14);
+        --good:#4ade80; --warn:#fbbf24; --shadow:none;
+      }
+    }
+    :root[data-theme="dark"] {
+      color-scheme:dark;
+      --bg:#0b0b0d; --panel:#0b0b0d; --subtle:#161619; --ink:#ececf0; --muted:#8b8b94; --faint:#5c5c66;
+      --line:#1f1f23; --line-strong:#2c2c32; --accent:#8b8cf8; --accent-soft:rgba(139,140,248,.14);
+      --good:#4ade80; --warn:#fbbf24; --shadow:none;
+    }
     * { box-sizing:border-box; }
-    body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.6 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
-    body.light { --bg:#f3f6fc; --panel:#fff; --ink:#17243d; --muted:#52627d; --line:#dce4ef; --accent:#0369a1; }
-    .shell { max-width:1320px; margin:auto; padding:36px 32px 60px; }
-    header { display:flex; justify-content:space-between; align-items:center; gap:24px; margin-bottom:38px; }
-    .brand { font-weight:800; font-size:20px; letter-spacing:-.6px; }
-    .brand span { color:var(--accent); }
-    .eyebrow { color:var(--accent); font-size:11px; font-weight:750; letter-spacing:2px; text-transform:uppercase; }
-    h1 { font-size:clamp(28px,4vw,46px); line-height:1.15; letter-spacing:-1.5px; margin:12px 0; }
-    h2 { font-size:18px; margin:0; letter-spacing:-.4px; }
+    html { -webkit-text-size-adjust:100%; }
+    body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.6 ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif; -webkit-font-smoothing:antialiased; font-feature-settings:"cv11","ss01"; }
+    ::selection { background:var(--accent-soft); }
+    .shell { max-width:1160px; margin:auto; padding:28px 32px 64px; }
+
+    /* Header & hero */
+    html { scroll-behavior:smooth; scroll-padding-top:84px; }
+    header { position:sticky; top:0; z-index:10; display:flex; justify-content:space-between; align-items:center; gap:24px; padding:16px 0; margin:-28px 0 56px; border-bottom:1px solid var(--line); background:color-mix(in srgb, var(--bg) 82%, transparent); -webkit-backdrop-filter:saturate(1.4) blur(14px); backdrop-filter:saturate(1.4) blur(14px); }
+    .nav { display:flex; gap:2px; margin-left:auto; }
+    .nav a { color:var(--muted); text-decoration:none; font-size:13px; padding:6px 10px; border-radius:8px; transition:color .15s, background-color .15s; }
+    .nav a:hover { color:var(--ink); background:var(--subtle); }
+    .nav a:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+    .brand { display:flex; align-items:center; gap:10px; font-weight:650; font-size:15px; letter-spacing:-.2px; }
+    .brand .logo { display:block; }
+    .brand .logo rect { fill:var(--accent); }
+    .brand .logo rect + rect { opacity:.55; }
+    .brand .logo rect + rect + rect { opacity:.25; }
+    .icon-button { display:inline-grid; place-items:center; width:34px; height:34px; padding:0; border:0; border-radius:10px; color:var(--muted); background:none; }
+    .icon-button:hover { color:var(--ink); }
+    .hero { margin-bottom:56px; }
+    .hero .badge { color:var(--muted); }
+    .meta { color:var(--muted); font-size:13px; font-variant-numeric:tabular-nums; }
+    .hint { color:var(--faint); font-size:12.5px; margin:12px 0 0; }
+    h1 { font-size:clamp(32px,4.4vw,52px); font-weight:600; line-height:1.05; letter-spacing:-.045em; margin:20px 0 18px; }
+    h2 { font-size:17px; font-weight:600; margin:0; letter-spacing:-.02em; }
+    h3 { font-size:13px; font-weight:600; margin:32px 0 6px; letter-spacing:-.05px; }
     p { margin:6px 0; }
-    .muted, .subtitle { color:var(--muted); }
-    .root { overflow-wrap:anywhere; font-family:ui-monospace,SFMono-Regular,monospace; font-size:13px; }
-    .hero { margin-bottom:26px; }
-    .badge { display:inline-block; border:1px solid var(--line); border-radius:20px; padding:4px 12px; color:var(--muted); font-size:12px; }
-    button, input, select { font:inherit; color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:9px; padding:9px 13px; }
-    button { cursor:pointer; }
-    button:hover { border-color:var(--accent); }
-    button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
-    .metrics { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:24px; }
-    .card { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:24px; min-width:0; }
-    .metric { position:relative; overflow:hidden; }
-    .metric:before { content:""; position:absolute; top:0; left:24px; width:36px; height:3px; background:var(--accent); }
-    .metric .value { display:block; font-size:30px; font-weight:750; letter-spacing:-1px; margin:6px 0; }
-    .metric .label { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:1px; }
-    .metric small { color:var(--muted); }
-    .grid { display:grid; grid-template-columns:1fr 1.25fr; gap:24px; margin-bottom:24px; }
-    .section-head { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:20px; }
-    .donut-wrap { display:flex; align-items:center; flex-wrap:wrap; gap:24px; padding:12px 0 20px; }
-    .donut { width:180px; height:180px; flex-shrink:0; border-radius:50%; background:conic-gradient({{ gradient }}); display:grid; place-items:center; }
-    .donut-inner { width:138px; height:138px; border-radius:50%; background:var(--panel); display:flex; flex-direction:column; align-items:center; justify-content:center; }
-    .donut-inner strong { font-size:22px; }
-    .legend { flex:1; min-width:150px; }
-    .legend-row { display:flex; align-items:center; gap:8px; margin:9px 0; font-size:13px; }
-    .dot { width:9px; height:9px; border-radius:50%; flex-shrink:0; }
-    .legend-row .amount { margin-left:auto; color:var(--muted); white-space:nowrap; }
-    .table-wrap { overflow:auto; max-height:410px; }
+    code { font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace; background:var(--subtle); border:1px solid var(--line); border-radius:6px; padding:1px 6px; }
+    .muted { color:var(--muted); }
+    .card > p.muted, .card > .muted { font-size:13px; max-width:78ch; }
+    .root { margin:0 0 4px; overflow-wrap:anywhere; }
+    .root .path-chip { display:inline-block; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12.5px; color:var(--ink); background:var(--subtle); border:1px solid var(--line); border-radius:8px; padding:3px 9px; }
+    .badge { display:inline-flex; align-items:center; gap:8px; color:var(--faint); font-size:12.5px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+    .status:before { content:""; width:6px; height:6px; border-radius:50%; background:var(--good); }
+    .status.partial:before { background:var(--warn); }
+
+    /* Controls */
+    button, input, select { font:inherit; font-size:13px; color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:9px; padding:7px 12px; min-height:34px; transition:border-color .15s, background-color .15s, color .15s, box-shadow .15s; }
+    button { cursor:pointer; font-weight:500; }
+    button:hover:not(:disabled) { background:var(--subtle); border-color:var(--line-strong); }
+    button:disabled { opacity:.45; cursor:not-allowed; }
+    input::placeholder { color:var(--faint); }
+    input:hover, select:hover { border-color:var(--line-strong); }
+    input:focus, select:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+    select { appearance:none; -webkit-appearance:none; cursor:pointer; padding-right:32px;
+      background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+      background-position:calc(100% - 16px) 52%,calc(100% - 11.5px) 52%; background-size:4.5px 4.5px; background-repeat:no-repeat; }
+    button:focus-visible, summary:focus-visible, .treemap-tile:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+    .controls { display:flex; gap:8px; flex-wrap:wrap; margin:18px 0 14px; }
+    .controls input { flex:1; min-width:200px; }
+    .controls input[type="search"] { padding-left:32px; background-image:radial-gradient(circle at 50% 50%,transparent 3.6px,var(--faint) 3.7px,var(--faint) 5px,transparent 5.1px); background-position:8px 50%; background-size:14px 14px; background-repeat:no-repeat; }
+
+    /* Cards & layout */
+    .card { min-width:0; }
+    .shell > .card, .shell > .grid, .shell > .warning { margin-top:72px; }
+    .shell > .warning { margin-top:0; margin-bottom:32px; }
+    .shell > .card, .shell > .grid { padding-top:28px; border-top:1px solid var(--line); }
+    .grid { display:grid; grid-template-columns:1fr 1.15fr; gap:72px; }
+    .grid.even { grid-template-columns:1fr 1fr; }
+        .section-head { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:4px; min-height:34px; }
+    .section-head + p.muted { margin-top:0; }
+
+    /* Metrics: one panel, hairline dividers */
+    .metrics { display:flex; flex-wrap:wrap; row-gap:24px; }
+    .metric { flex:1 1 180px; padding:2px 28px; min-width:0; border-left:1px solid var(--line); }
+    .metric:first-child { padding-left:0; border-left:0; }
+    .metric .label { display:block; color:var(--muted); font-size:12.5px; }
+    .metric .value { display:block; font-size:30px; font-weight:500; letter-spacing:-.04em; margin:8px 0 4px; font-variant-numeric:tabular-nums; line-height:1.2; }
+    .metric small { display:block; color:var(--faint); font-size:12px; line-height:1.5; overflow-wrap:anywhere; }
+
+    /* Composition bar */
+    .stack-bar { display:flex; gap:3px; height:10px; margin:18px 0 6px; border-radius:6px; overflow:hidden; background:var(--subtle); }
+    .stack-bar span { min-width:3px; flex-basis:0; border-radius:2px; transition:opacity .15s; }
+    .stack-bar:hover span { opacity:.55; }
+    .stack-bar span:hover { opacity:1; }
+    .dot { display:inline-block; width:8px; height:8px; border-radius:3px; margin-right:10px; vertical-align:1px; flex-shrink:0; }
+
+    /* Tables */
+    .table-wrap { overflow:auto; max-height:420px; margin-top:12px; scrollbar-width:thin; scrollbar-color:var(--line-strong) transparent; }
     table { width:100%; border-collapse:collapse; text-align:left; font-size:13px; }
-    th { position:sticky; top:0; background:var(--panel); color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.8px; z-index:1; }
-    th, td { padding:11px 10px; border-bottom:1px solid var(--line); }
+    th { position:sticky; top:0; background:var(--panel); color:var(--muted); font-size:12px; font-weight:500; z-index:1; box-shadow:inset 0 -1px 0 var(--line); }
+    th, td { padding:10px 12px; }
+    th:first-child, td:first-child { padding-left:0; }
+    th:last-child, td:last-child { padding-right:0; }
+    td { border-bottom:1px solid var(--line); vertical-align:top; }
+    tbody tr:last-child > td { border-bottom:0; }
+    tbody tr:hover > td { background:color-mix(in srgb, var(--subtle) 70%, transparent); }
     td.path { min-width:160px; max-width:460px; overflow-wrap:anywhere; }
     .number { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
-    .insights { margin:0; padding-left:20px; }
-    .insights li { margin:8px 0; }
-    .bar { height:4px; background:var(--line); border-radius:4px; margin-top:6px; overflow:hidden; }
-    .bar span { display:block; height:100%; background:var(--accent); }
-    .controls { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:18px; }
-    .controls input { flex:1; min-width:180px; }
-    .kind { color:var(--accent); font-size:11px; text-transform:uppercase; }
-    .extension-link, .type-folder-toggle { color:var(--accent); text-align:left; overflow-wrap:anywhere; }
-    .extension-link { border:0; background:none; padding:0; text-decoration:underline; text-underline-offset:3px; }
+    td.number { color:var(--ink); }
+    td.kind { color:var(--muted); font-size:12px; }
+    .bar { height:2px; background:var(--subtle); border-radius:2px; margin-top:8px; overflow:hidden; max-width:420px; }
+    .bar span { display:block; height:100%; background:var(--accent); border-radius:2px; opacity:.7; }
+    .empty { text-align:center; color:var(--muted); padding:28px; font-size:13px; }
+    .table-wrap > button, .empty > button { display:block; margin:14px auto 4px; }
+
+    /* Insights */
+    .insights { list-style:none; margin:14px 0 0; padding:0; display:grid; gap:0; counter-reset:insight; }
+    .insights li { position:relative; padding:9px 0 9px 36px; color:var(--ink); font-size:14.5px; counter-increment:insight; }
+    .insights li:before { content:counter(insight, decimal-leading-zero); position:absolute; left:0; top:10px; color:var(--faint); font-size:12px; font-variant-numeric:tabular-nums; }
+
+    /* Extension drill-down */
+    .extension-link, .type-folder-toggle { color:var(--ink); text-align:left; overflow-wrap:anywhere; }
+    .extension-link, .type-folder-toggle { border:0; background:none !important; padding:0; min-height:0; font-weight:500; }
+    .extension-link:hover, .type-folder-toggle:hover { color:var(--accent); }
+    .type-folder-toggle:before { content:"›"; display:inline-block; width:14px; color:var(--faint); transition:transform .15s; }
+    .type-folder-toggle[aria-expanded="true"]:before { transform:rotate(90deg); }
     tr[data-extension] { cursor:pointer; }
-    tr[data-extension]:hover { background:var(--bg); }
-    .type-files { padding:12px; background:var(--bg); border-radius:10px; }
+    tr[data-extension]:hover .extension-link { color:var(--accent); }
+    .type-files { padding:4px 16px 12px; background:var(--subtle); border-radius:10px; }
     .type-files .table-wrap { max-height:320px; }
-    .type-files th { background:var(--bg); }
-    .treemap { position:relative; height:420px; margin:16px 0; }
-    .treemap-tile { position:absolute; border:0; border-radius:6px; padding:0; min-width:0; min-height:0; overflow:hidden; box-shadow:inset 0 0 0 2px var(--panel); color:#fff; text-align:left; line-height:1.3; }
-    .treemap-tile:hover { box-shadow:inset 0 0 0 2px #fff; }
-    .treemap-tile:focus-visible { z-index:2; outline-offset:-4px; }
-    .treemap-tile strong, .treemap-tile span { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin:8px 8px 0; }
-    .treemap-tile span { font-size:12px; margin-top:5px; }
-    .treemap-crumbs { display:flex; flex-wrap:wrap; gap:8px; overflow-wrap:anywhere; }
-    .treemap-crumbs button { max-width:100%; overflow-wrap:anywhere; }
-    .empty { text-align:center; color:var(--muted); padding:28px; }
-    .warning { border:1px solid #b7791f; background:var(--panel); border-radius:12px; padding:16px 20px; margin-bottom:24px; }
-    summary { cursor:pointer; font-weight:650; }
-    footer { margin-top:30px; color:var(--muted); font-size:12px; display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; }
-    .inventory { margin-bottom:24px; }
+    .type-files th { background:var(--subtle); }
+    .type-files tbody tr:hover > td { background:none; }
+
+    /* Treemap */
+    .treemap { position:relative; height:440px; margin:12px -2px 4px; }
+    .treemap-tile { position:absolute; border:2px solid var(--panel); background-clip:padding-box; border-radius:7px; padding:0; min-width:0; min-height:0; overflow:hidden; color:#fff; text-align:left; line-height:1.3; transition:filter .15s; }
+    .treemap-tile:hover:not(:disabled) { filter:brightness(1.15); border-color:var(--panel); }
+    .treemap-tile:focus-visible { z-index:2; outline-offset:-4px; outline-color:#fff; }
+    .treemap-tile strong, .treemap-tile span { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin:10px 10px 0; }
+    .treemap-tile strong { font-weight:550; font-size:12.5px; }
+    .treemap-tile span { font-size:11.5px; margin-top:2px; opacity:.72; font-variant-numeric:tabular-nums; }
+    .treemap-crumbs { display:flex; flex-wrap:wrap; align-items:center; gap:2px; margin-top:14px; overflow-wrap:anywhere; }
+    .treemap-crumbs button { max-width:100%; overflow-wrap:anywhere; border:0; background:none; padding:2px 6px; min-height:0; color:var(--muted); border-radius:6px; }
+    .treemap-crumbs button:not(:last-child):after { content:"/"; color:var(--faint); margin-left:10px; }
+    .treemap-crumbs button[aria-current] { color:var(--ink); font-weight:600; }
+    #treemap-summary { font-size:12.5px; }
+
+    /* Notices & footer */
+    .warning { border:1px solid color-mix(in srgb, var(--warn) 35%, var(--line)); background:color-mix(in srgb, var(--warn) 6%, var(--panel)); border-radius:12px; padding:14px 18px; margin-bottom:16px; font-size:13px; }
+    .warning ul { margin:10px 0 0; padding-left:18px; color:var(--muted); }
+    summary { cursor:pointer; font-weight:600; }
+    footer { margin-top:48px; padding-top:20px; border-top:1px solid var(--line); color:var(--faint); font-size:12px; display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; }
     .inventory .table-wrap { max-height:520px; }
     [hidden] { display:none !important; }
-    @media(max-width:900px) { .grid { grid-template-columns:1fr; } .metrics { grid-template-columns:repeat(2,1fr); } }
-    @media(max-width:520px) { .shell { padding:20px 16px; } .card { padding:18px; } header { gap:10px; } .metric .value { font-size:25px; } .section-head { flex-wrap:wrap; } }
-    @media print { :root { --bg:#fff; --panel:#fff; --ink:#111; --muted:#444; --line:#ddd; } .shell { padding:0; } button,.controls { display:none; } .table-wrap { max-height:none !important; overflow:visible; } .card { break-inside:avoid; } .grid { display:block; } .grid .card { margin-bottom:20px; } }
-    @media print { .extension-link, .type-folder-toggle { display:inline; color:inherit; border:0; padding:0; } }
-    @media print { .treemap-tile { display:block; print-color-adjust:exact; } }
+
+    @media(max-width:980px) { .nav { display:none; } }
+    @media(max-width:900px) { .grid, .grid.even { grid-template-columns:1fr; gap:56px; } }
+    @media(max-width:560px) { .shell { padding:18px 16px 40px; } header { margin:-18px 0 32px; } .metric { flex-basis:40%; padding:0; border-left:0; } .metric .value { font-size:22px; } .section-head { flex-wrap:wrap; } }
+    /* :not(#print) outranks the theme selectors so printouts are always light. */
+    @media print {
+      :root:not(#print) { --bg:#fff; --panel:#fff; --subtle:#f4f4f5; --ink:#111; --muted:#444; --faint:#666; --line:#ddd; --shadow:none; color-scheme:light; }
+      .shell { padding:0; } header { position:static; margin:0 0 24px; } .nav { display:none; } button,.controls { display:none; } .table-wrap { max-height:none !important; overflow:visible; }
+      .card, .metrics { break-inside:avoid; } .grid { display:block; } .grid .card { margin-bottom:16px; }
+      .extension-link, .type-folder-toggle { display:inline; color:inherit; border:0; padding:0; }
+      .treemap-tile { display:block; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+    }
   </style>
 </head>
 <body>
 <div class="shell">
   <header>
-    <div class="brand">stats<span>folder</span><div class="eyebrow">Your storage, understood</div></div>
-    <button id="theme" type="button" aria-label="Toggle light theme" aria-pressed="false">Light / dark</button>
+    <div class="brand">
+      <svg class="logo" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="0" y="0" width="11" height="20" rx="3"/><rect x="13" y="0" width="7" height="11" rx="2.5"/><rect x="13" y="13" width="7" height="7" rx="2.5"/></svg>
+      <span>statsfolder</span>
+    </div>
+    <nav class="nav" aria-label="Report sections">
+      <a href="#overview">Overview</a><a href="#treemap-section">Treemap</a><a href="#type-locations">Types</a><a href="#folders">Folders</a><a href="#activity">Activity</a><a href="#explorer-section">Explorer</a>
+    </nav>
+    <button id="theme" class="icon-button" type="button" aria-label="Toggle dark theme" aria-pressed="false" title="Toggle theme">
+      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>
+    </button>
   </header>
-  <section class="hero">
-    <span class="badge">{{ "Partial scan" if result.errors else "Scan complete" }} &middot; {{ "%.2f"|format(result.elapsed_seconds) }} seconds</span>
+  <section class="hero" id="overview">
+    <span class="badge status{% if result.errors %} partial{% endif %}">{{ "Partial scan" if result.errors else "Scan complete" }} &middot; {{ "%.2f"|format(result.elapsed_seconds) }}s</span>
     <h1>{{ title }}</h1>
-    <p class="subtitle">A clearer picture of what lives in your folders.</p>
-    <p class="root muted"><strong>Source folder:</strong> {{ root_name }} &middot; {{ result.root }}<br>{{ "{:,}".format(file_count) }} files in {{ "{:,}".format(result.folder_count) }} folders &middot; scanned {{ generated }}</p>
+    <p class="root"><span class="path-chip">{{ result.root }}</span></p>
+    <p class="meta">{{ "{:,}".format(file_count) }} files &middot; {{ "{:,}".format(result.folder_count) }} folders &middot; {{ total|size }} &middot; scanned {{ generated }}</p>
   </section>
   {% if result.scan_options.get("include") %}
   <section class="warning" aria-label="Active inclusion filters">
     <strong>Filtered scan</strong>
     <p>Included patterns: {% for pattern in result.scan_options["include"] %}<code>{{ pattern }}</code>{% if not loop.last %}, {% endif %}{% endfor %}.</p>
-    <p>Matching folders include their contents. Other folders are searched but omitted unless they match. Statistics describe included entries only; exclusions and scan limits still apply.</p>
+    <p>Matching folders include their contents. Statistics describe included entries only; exclusions and scan limits still apply.</p>
   </section>
   {% endif %}
   {% if result.errors %}
@@ -112,44 +213,41 @@
   </details>
   {% endif %}
   <section class="metrics" aria-label="Scan statistics">
-    <div class="card metric"><span class="label">Total footprint</span><span class="value">{{ total|size }}</span><small>Logical size of regular files</small></div>
-    <div class="card metric"><span class="label">Files {{ "included" if result.scan_options.get("include") else "discovered" }}</span><span class="value">{{ "{:,}".format(file_count) }}</span><small>{{ result.empty_file_count }} empty files</small></div>
-    <div class="card metric"><span class="label">Folders {{ "included" if result.scan_options.get("include") else "explored" }}</span><span class="value">{{ "{:,}".format(result.folder_count) }}</span><small>Root folder not included</small></div>
-    <div class="card metric"><span class="label">Average file size</span><span class="value">{{ (total / file_count if file_count else 0)|size }}</span><small>Median {{ median|size }} &middot; {{ result.symlink_count }} symlinks not followed</small></div>
-    <div class="card metric"><span class="label">Oldest / newest file</span><span class="value" style="font-size:20px">{{ oldest.modified|date if oldest else "n/a" }}</span><small>{{ oldest.path if oldest else "" }}<br>Newest: {{ newest.modified|date if newest else "n/a" }}</small></div>
-    <div class="card metric"><span class="label">Not modified in 1+ year</span><span class="value">{{ stale|size }}</span><small>{{ stale|percent(total) }} of total</small></div>
-    {% if duplicates is not none %}<div class="card metric"><span class="label">Duplicate waste</span><span class="value">{{ dup_wasted|size }}</span><small>{{ duplicates|length }} sets</small></div>{% endif %}
+    <div class="metric"><span class="label">Total size</span><span class="value">{{ total|size }}</span><small>Regular files, logical size</small></div>
+    <div class="metric"><span class="label">Files {{ "included" if result.scan_options.get("include") else "" }}</span><span class="value">{{ "{:,}".format(file_count) }}</span><small>{{ "{:,}".format(result.empty_file_count) }} empty &middot; {{ "{:,}".format(result.folder_count) }} folders</small></div>
+    <div class="metric"><span class="label">Median file</span><span class="value">{{ median|size }}</span><small>Average {{ (total / file_count if file_count else 0)|size }}</small></div>
+    <div class="metric"><span class="label">Untouched for a year</span><span class="value">{{ stale|size }}</span><small>{{ stale|percent(total) }} of total &middot; oldest {{ (oldest.modified|date)[:10] if oldest else "n/a" }}</small></div>
+    {% if duplicates is not none %}<div class="metric"><span class="label">Duplicate waste</span><span class="value">{{ dup_wasted|size }}</span><small>{{ duplicates|length }} sets</small></div>{% endif %}
   </section>
   {% if comparison is not none %}
   <section class="card inventory">
     <div class="section-head"><h2>Changes since previous scan</h2><span class="badge">{{ comparison.baseline_created_at }}</span></div>
     <p>{{ comparison.count("new") }} new &middot; {{ comparison.count("removed") }} removed &middot; {{ comparison.count("changed") }} changed files &middot; Total size change: {{ "+" if comparison.size_delta > 0 else "" }}{{ comparison.size_delta|size }}</p>
-    <p class="muted">Changes are detected by relative path, file size, and modification time—not content hashes. Renames appear as removed and new files. Folder totals overlap.</p>
+    <p class="muted">Matched by path, size and modification time, not content. Renames appear as removed + new. Folder totals overlap.</p>
     {% for warning in comparison.warnings %}<p class="warning">{{ warning }}</p>{% endfor %}
     <h3>Folder growth and shrinkage</h3>
     <div class="table-wrap">
       <table aria-label="Folder size changes">
         <thead><tr><th>Folder</th><th>Status</th><th class="number">Before</th><th class="number">Now</th><th class="number">Change</th></tr></thead>
         <tbody>{% for row in comparison.folders %}
-          <tr><td class="path">{{ row.path }}</td><td>{{ row.status }}</td><td class="number">{{ row.before_size|size }}</td><td class="number">{{ row.after_size|size }}</td><td class="number">{{ "+" if row.size_delta > 0 else "" }}{{ row.size_delta|size }}</td></tr>
+          <tr><td class="path">{{ row.path }}</td><td>{{ row.status }}</td><td class="number">{{ row.before_size|size }}</td><td class="number">{{ row.after_size|size }}</td><td class="number delta">{{ "+" if row.size_delta > 0 else "" }}{{ row.size_delta|size }}</td></tr>
         {% else %}<tr><td colspan="5" class="empty">No folder size changes.</td></tr>{% endfor %}</tbody>
       </table>
     </div>
     <h3>File type growth and shrinkage</h3>
-    <p class="muted">Which kinds of files grew since the baseline, largest growth first. Counts and sizes cover all scanned files of each type.</p>
     <div class="table-wrap">
       <table aria-label="File type size changes">
         <thead><tr><th>Extension</th><th class="number">Files before</th><th class="number">Files now</th><th class="number">Before</th><th class="number">Now</th><th class="number">Change</th></tr></thead>
         <tbody>{% for row in comparison.types %}
-          <tr><td>{{ row.extension }}</td><td class="number">{{ row.before_count }}</td><td class="number">{{ row.after_count }}</td><td class="number">{{ row.before_size|size }}</td><td class="number">{{ row.after_size|size }}</td><td class="number">{{ "+" if row.size_delta > 0 else "" }}{{ row.size_delta|size }}</td></tr>
+          <tr><td>{{ row.extension }}</td><td class="number">{{ row.before_count }}</td><td class="number">{{ row.after_count }}</td><td class="number">{{ row.before_size|size }}</td><td class="number">{{ row.after_size|size }}</td><td class="number delta">{{ "+" if row.size_delta > 0 else "" }}{{ row.size_delta|size }}</td></tr>
         {% else %}<tr><td colspan="6" class="empty">No file type changes.</td></tr>{% endfor %}</tbody>
       </table>
     </div>
     <h3>File changes</h3>
     <div class="controls">
-      <input id="change-search" type="search" aria-label="Search changed paths" placeholder="Search changed paths...">
+      <input id="change-search" type="search" aria-label="Search changed paths" placeholder="Search changed paths">
       <select id="change-status" aria-label="Filter file changes"><option value="">All changes</option><option value="new">New</option><option value="removed">Removed</option><option value="changed">Changed</option></select>
-      <button id="export-changes" type="button">Export results CSV</button>
+      <button id="export-changes" type="button">Export CSV</button>
     </div>
     <div class="table-wrap">
       <table aria-label="File changes" id="file-changes">
@@ -163,68 +261,60 @@
   <script type="application/json" id="changes-data">{{ comparison_data|tojson }}</script>
   {% endif %}
   {% if insights %}
-  <section class="card" style="margin-bottom:24px">
+  <section class="card stack">
     <div class="section-head"><h2>Key findings</h2></div>
     <ul class="insights">{% for item in insights %}<li>{{ item }}</li>{% endfor %}</ul>
   </section>
   {% endif %}
   <div class="grid">
     <section class="card">
-      <div class="section-head"><h2>Storage composition</h2><span class="badge">{{ types|length }} types</span></div>
-      <div class="donut-wrap">
-        <div class="donut" role="img" aria-label="Storage by file extension; detailed values in the table below">
-          <div class="donut-inner"><strong>{{ total|size }}</strong><span class="muted">total storage</span></div>
-        </div>
-        <div class="legend">{% for segment in chart %}
-          <div class="legend-row"><span class="dot" style="background:{{ segment.color }}"></span><span>{{ segment.label }}</span><span class="amount">{{ segment.size|size }}</span></div>
-        {% endfor %}</div>
-      </div>
+      <div class="section-head"><h2>Storage by type</h2><span class="badge">{{ types|length }} types</span></div>
+      <div class="stack-bar" role="img" aria-label="Storage by file extension; values in the table below">{% for segment in chart %}<span style="flex-grow:{{ segment.size }};background:{{ segment.color }}" title="{{ segment.label }} &middot; {{ segment.size|size }}"></span>{% endfor %}</div>
       <div class="table-wrap">
         <table aria-label="File extension statistics">
           <thead><tr><th>Extension</th><th class="number">Files</th><th class="number">Size</th><th class="number">Share</th></tr></thead>
-          <tbody>{% for row in table_types %}<tr{% if row.extension in type_extensions %} data-extension="{{ row.extension }}"{% endif %}><td>{% if row.extension in type_extensions %}<button type="button" class="extension-link" aria-controls="type-locations">{{ row.extension }}</button>{% else %}{{ row.extension }}{% endif %}</td><td class="number">{{ row.count }}</td><td class="number">{{ row.size|size }}</td><td class="number">{{ row.size|percent(total) }}</td></tr>
+          <tbody>{% for row in table_types %}<tr{% if row.extension in type_extensions %} data-extension="{{ row.extension }}"{% endif %}><td><span class="dot" style="background:{{ colors[loop.index0] if loop.index0 < 6 else colors[6] }}"></span>{% if row.extension in type_extensions %}<button type="button" class="extension-link" aria-controls="type-locations">{{ row.extension }}</button>{% else %}{{ row.extension }}{% endif %}</td><td class="number">{{ "{:,}".format(row.count) }}</td><td class="number">{{ row.size|size }}</td><td class="number">{{ row.size|percent(total) }}</td></tr>
           {% else %}<tr><td colspan="4" class="empty">No regular files found.</td></tr>{% endfor %}
           {% if result.small_count %}<tr><td>Skipped (&lt; {{ min_size|size }})</td><td class="number">{{ result.small_count }}</td><td class="number">{{ result.small_size|size }}</td><td class="number">not in total</td></tr>{% endif %}</tbody>
         </table>
       </div>
-      <p class="muted">Select an extension to see which folders contain those files.</p>
+      <p class="hint">Select an extension to see where those files live.</p>
     </section>
     <section class="card">
       <div class="section-head"><h2>Largest files</h2><span class="badge">Top {{ largest|length }}</span></div>
-      <p class="muted">Find the files making the biggest impact.</p>
       <div class="table-wrap">
         <table aria-label="Largest files">
-          <thead><tr><th>File path</th><th class="number">Size</th><th class="number">Share</th><th>Modified (UTC)</th></tr></thead>
+          <thead><tr><th>File</th><th class="number">Size</th><th class="number">Share</th></tr></thead>
           <tbody>{% for entry in largest %}
-            <tr><td class="path">{{ entry.path }}<div class="bar"><span style="width:{{ "%.2f"|format(entry.size / (largest[0].size or 1) * 100) }}%"></span></div></td><td class="number">{{ entry.size|size }}</td><td class="number">{{ entry.size|percent(total) }}</td><td class="number">{{ entry.modified|date }}</td></tr>
-          {% else %}<tr><td colspan="4" class="empty">Nothing to show yet.</td></tr>{% endfor %}</tbody>
+            <tr title="Modified {{ entry.modified|date }}"><td class="path">{{ entry.path }}<div class="bar"><span style="width:{{ "%.2f"|format(entry.size / (largest[0].size or 1) * 100) }}%"></span></div></td><td class="number">{{ entry.size|size }}</td><td class="number">{{ entry.size|percent(total) }}</td></tr>
+          {% else %}<tr><td colspan="3" class="empty">Nothing to show yet.</td></tr>{% endfor %}</tbody>
         </table>
       </div>
     </section>
   </div>
-  <section class="card inventory" aria-labelledby="treemap-heading">
-    <div class="section-head"><h2 id="treemap-heading">Storage treemap</h2><select id="treemap-mode" aria-label="Group treemap by"><option value="folders">Folders</option><option value="types">File types</option></select></div>
-    <p class="muted">Area represents regular-file bytes. Select a folder or file type to drill down, or a file to find it in the explorer. Empty files and non-file entries have no area. Only scanned contents are included.</p>
+  <section class="card inventory" id="treemap-section" aria-labelledby="treemap-heading">
+    <div class="section-head"><h2 id="treemap-heading">Treemap</h2><select id="treemap-mode" aria-label="Group treemap by"><option value="folders">Folders</option><option value="types">File types</option></select></div>
+    <p class="muted">Area is file bytes. Select a tile to drill down, or a file to find it in the explorer.</p>
     <nav id="treemap-crumbs" class="treemap-crumbs" aria-label="Treemap location"></nav>
-    <p id="treemap-summary" class="muted" aria-live="polite"></p>
     <div id="treemap" class="treemap" role="group" aria-label="Storage sized by file bytes"></div>
+    <p id="treemap-summary" class="hint" aria-live="polite"></p>
     <p id="treemap-empty" class="empty" hidden>No non-empty regular files to display.</p>
     <noscript><p class="muted">Enable JavaScript to explore the storage treemap.</p></noscript>
   </section>
   <section class="card inventory" id="type-locations" aria-labelledby="type-locations-heading">
-    <div class="section-head"><h2 id="type-locations-heading">Where these file types live</h2><span class="badge">Largest folders first</span></div>
-    <p class="muted">Choose any extension, including those outside the composition table. Files are grouped by their immediate containing folder, without counting parent folders twice. Expand a folder to see matching files, largest first.</p>
+    <div class="section-head"><h2 id="type-locations-heading">Where file types live</h2></div>
+    <p class="muted">Folders holding the chosen extension, largest first. Each file counts once, in its own folder. Expand a folder to list its files.</p>
     <div class="controls">
-      <input id="type-search" type="search" placeholder="Find an extension..." aria-label="Search extensions"{% if not types %} disabled{% endif %}>
+      <input id="type-search" type="search" placeholder="Find an extension" aria-label="Search extensions"{% if not types %} disabled{% endif %}>
       <select id="type-extension" aria-label="Choose file extension"{% if not types %} disabled{% endif %}>{% for extension in type_extensions %}<option value="{{ extension }}">{{ extension }}</option>{% endfor %}</select>
-      <input id="type-folder-search" type="search" placeholder="Filter containing folders..." aria-label="Search file-type folders"{% if not types %} disabled{% endif %}>
-      <button id="export-type-folders" type="button">Export folders CSV</button>
-      <button id="export-type-files" type="button">Export matching files CSV</button>
+      <input id="type-folder-search" type="search" placeholder="Filter folders" aria-label="Search file-type folders"{% if not types %} disabled{% endif %}>
+      <button id="export-type-folders" type="button">Export folders</button>
+      <button id="export-type-files" type="button">Export files</button>
     </div>
-    <p id="type-summary" class="muted" aria-live="polite"></p>
+    <p id="type-summary" class="hint" aria-live="polite"></p>
     <div class="table-wrap">
       <table id="type-folders" aria-label="Containing folders for selected file type">
-        <thead><tr><th>Containing folder</th><th class="number">Matching files</th><th class="number">Matching size</th><th class="number">Share of selected type</th></tr></thead>
+        <thead><tr><th>Folder</th><th class="number">Files</th><th class="number">Size</th><th class="number">Share</th></tr></thead>
         <tbody></tbody>
       </table>
       <p id="type-empty" class="empty" hidden>No matching folders.</p>
@@ -232,51 +322,32 @@
     </div>
     <noscript><p class="muted">Enable JavaScript to explore folders by file type.</p></noscript>
   </section>
-  <section class="card inventory">
-    <div class="section-head"><h2>File &amp; folder explorer</h2><span class="badge" id="entry-count">{{ result.entries|length }} entries</span></div>
-    <p class="muted">Folder sizes include all included regular files beneath them and can overlap. Symbolic links are not followed.</p>
-    <div class="controls">
-      <input id="search" type="search" placeholder="Search paths..." aria-label="Search file and folder paths">
-      <select id="kind" aria-label="Filter entry kind"><option value="">All entries</option><option value="file">Files</option><option value="folder">Folders</option><option value="symlink">Symbolic links</option><option value="other">Other</option></select>
-      <select id="sort" aria-label="Sort entries"><option value="path"{% if sort_by == "path" %} selected{% endif %}>Path A-Z</option><option value="size"{% if sort_by == "size" %} selected{% endif %}>Largest first</option><option value="modified"{% if sort_by == "modified" %} selected{% endif %}>Newest first</option></select>
-      <button id="export-entries" type="button">Export results CSV</button>
-    </div>
-    <noscript><p class="muted">JavaScript is required to browse the entry list.</p></noscript>
-    <div class="table-wrap">
-      <table id="explorer" aria-label="All scanned files and folders">
-        <thead><tr><th>Relative path</th><th>Kind</th><th class="number">Size</th><th>Modified (UTC)</th></tr></thead>
-        <tbody></tbody>
-      </table>
-      <p class="empty" id="no-matches" {% if result.entries %}hidden{% endif %}>No matching entries.</p>
-      <p class="empty"><button type="button" id="more-entries" hidden>Show more</button></p>
-    </div>
-  </section>
-  <div class="grid">
+  <div class="grid even">
     <section class="card">
-      <div class="section-head"><h2>By age (last modified)</h2></div>
+      <div class="section-head"><h2>By age</h2><span class="badge">last modified</span></div>
       <table aria-label="Files by age"><thead><tr><th>Age</th><th class="number">Files</th><th class="number">Size</th><th class="number">Share</th></tr></thead>
-      <tbody>{% for r in age_buckets %}<tr><td>{{ r.label }}</td><td class="number">{{ r.count }}</td><td class="number">{{ r.size|size }}</td><td class="number">{{ r.size|percent(total) }}</td></tr>{% endfor %}</tbody></table>
+      <tbody>{% for r in age_buckets %}<tr><td>{{ r.label }}<div class="bar"><span style="width:{{ "%.2f"|format(r.size / (total or 1) * 100) }}%"></span></div></td><td class="number">{{ "{:,}".format(r.count) }}</td><td class="number">{{ r.size|size }}</td><td class="number">{{ r.size|percent(total) }}</td></tr>{% endfor %}</tbody></table>
     </section>
     <section class="card">
       <div class="section-head"><h2>By file size</h2></div>
-      <table aria-label="Files by size"><thead><tr><th>Size range</th><th class="number">Files</th><th class="number">Size</th><th class="number">Share</th></tr></thead>
-      <tbody>{% for r in size_buckets %}<tr><td>{{ r.label }}</td><td class="number">{{ r.count }}</td><td class="number">{{ r.size|size }}</td><td class="number">{{ r.size|percent(total) }}</td></tr>{% endfor %}</tbody></table>
+      <table aria-label="Files by size"><thead><tr><th>Range</th><th class="number">Files</th><th class="number">Size</th><th class="number">Share</th></tr></thead>
+      <tbody>{% for r in size_buckets %}<tr><td>{{ r.label }}<div class="bar"><span style="width:{{ "%.2f"|format(r.size / (total or 1) * 100) }}%"></span></div></td><td class="number">{{ "{:,}".format(r.count) }}</td><td class="number">{{ r.size|size }}</td><td class="number">{{ r.size|percent(total) }}</td></tr>{% endfor %}</tbody></table>
     </section>
   </div>
-  <section class="card inventory">
+  <section class="card inventory" id="folders">
     <div class="section-head"><h2>Where the bulk lives</h2><span class="badge">Top {{ direct_folders|length }}</span></div>
-    <p class="muted">Size of files directly inside each folder (subfolders not included).</p>
+    <p class="muted">Files directly inside each folder, excluding subfolders. For nested totals, use the treemap.</p>
     <div class="table-wrap">
       <table aria-label="Direct folder sizes">
         <thead><tr><th>Folder</th><th class="number">Files</th><th class="number">Size</th><th class="number">Share</th></tr></thead>
-        <tbody>{% for row in direct_folders %}<tr><td class="path">{{ row.path }}<div class="bar"><span style="width:{{ "%.2f"|format(row.size / (direct_folders[0].size or 1) * 100) }}%"></span></div></td><td class="number">{{ row.count }}</td><td class="number">{{ row.size|size }}</td><td class="number">{{ row.size|percent(total) }}</td></tr>{% endfor %}</tbody>
+        <tbody>{% for row in direct_folders %}<tr><td class="path">{{ row.path }}<div class="bar"><span style="width:{{ "%.2f"|format(row.size / (direct_folders[0].size or 1) * 100) }}%"></span></div></td><td class="number">{{ "{:,}".format(row.count) }}</td><td class="number">{{ row.size|size }}</td><td class="number">{{ row.size|percent(total) }}</td></tr>{% endfor %}</tbody>
       </table>
     </div>
   </section>
   {% if duplicates is not none %}
   <section class="card inventory">
     <div class="section-head"><h2>Duplicate files</h2><span class="badge">{{ duplicates|length }} sets</span></div>
-    <p class="muted">Identical content (SHA-256). Review before deleting; wasted space is what removing all but one copy would recover.</p>
+    <p class="muted">Identical content (SHA-256). Wasted space is what keeping one copy would recover. Review before deleting.</p>
     <div class="table-wrap">
       <table aria-label="Duplicate files">
         <thead><tr><th>Locations</th><th class="number">Copies</th><th class="number">Each</th><th class="number">Wasted</th></tr></thead>
@@ -286,68 +357,64 @@
     </div>
   </section>
   {% endif %}
-  <section class="card inventory">
-    <div class="section-head"><h2>Folder footprint</h2><span class="badge">Top {{ folders|length }}</span></div>
-    <p class="muted">Recursive totals include all descendants. Parent and child rows overlap; do not add them together.</p>
-    <div class="table-wrap">
-      <table aria-label="Recursive folder sizes">
-        <thead><tr><th>Folder</th><th class="number">Files</th><th class="number">Size</th><th class="number">Share</th></tr></thead>
-        <tbody>{% for row in folders %}<tr><td class="path">{{ row.path }}<div class="bar"><span style="width:{{ "%.2f"|format(row.size / (total or 1) * 100) }}%"></span></div></td><td class="number">{{ row.count }}</td><td class="number">{{ row.size|size }}</td><td class="number">{{ row.size|percent(total) }}</td></tr>{% endfor %}</tbody>
-      </table>
-    </div>
-  </section>
-  <section class="card inventory">
-    <div class="section-head"><h2>Folder modification timeline</h2><span class="badge">{{ folder_modifications|length }} folders</span></div>
-    <p class="muted">Included subfolders, including those with no regular files, sorted by folder modification time, oldest first.</p>
-    <p class="muted">A folder's timestamp reflects changes to its direct entries, not edits to existing files. Latest file change includes all descendants. Old dates alone do not mean a folder is safe to delete.</p>
-    <div class="controls">
-      <select id="folder-order" aria-label="Sort folders by modification date">
-        <option value="oldest">Oldest folder first</option>
-        <option value="newest">Newest folder first</option>
-      </select>
-      <button id="export-folders" type="button">Export timeline CSV</button>
-    </div>
-    <div class="table-wrap">
-      <table id="folder-modifications" aria-label="Folders by last modification date">
-        <thead><tr><th>Folder</th><th>Folder modified (UTC)</th><th>Latest file change (UTC)</th><th class="number">Files</th><th class="number">Size</th></tr></thead>
-        <tbody>{% if not folder_modifications %}<tr><td colspan="5" class="empty">No subfolders found.</td></tr>{% endif %}</tbody>
-      </table>
-      <p class="empty"><button type="button" id="more-folders" hidden>Show more</button></p>
-    </div>
-  </section>
-  <section class="card">
+  <section class="card inventory" id="activity">
     <div class="section-head"><h2>Folder activity</h2><span class="badge" id="activity-count">{{ folder_modifications|length }} folders</span></div>
-    <p class="muted">Latest observed change anywhere in each folder, including its own timestamp, descendant folders, files, and links. Age is measured at scan time; future dates show 0 days. Oldest activity first by default.</p>
-    <p class="muted">Excluded or unreadable contents are not included. No observed files does not guarantee an empty tree. Inactivity does not prove a folder is safe to delete.</p>
+    <p class="muted">Latest change anywhere inside each folder, measured at scan time. Excluded or unreadable contents are not seen, and inactivity alone does not make a folder safe to delete.</p>
     <div class="controls">
-      <input id="activity-search" type="search" placeholder="Search folders..." aria-label="Search folder activity">
-      <select id="activity-age" aria-label="Minimum folder inactivity"><option value="0">Any age</option><option value="180">Unchanged for 6 months (180 days)</option><option value="365">Unchanged for 1 year (365 days)</option><option value="730">Unchanged for 2 years (730 days)</option></select>
-      <select id="activity-size" aria-label="Minimum folder size"><option value="0">Any size</option><option value="104857600">At least 100 MiB</option><option value="1073741824">At least 1 GiB</option></select>
-      <select id="activity-sort" aria-label="Sort folder activity"><option value="oldest">Oldest activity first</option><option value="newest">Newest activity first</option><option value="size">Largest folders first</option></select>
-      <button id="export-activity" type="button">Export results CSV</button>
+      <input id="activity-search" type="search" placeholder="Search folders" aria-label="Search folder activity">
+      <select id="activity-age" aria-label="Minimum folder inactivity"><option value="0">Any age</option><option value="180">Unchanged 6+ months</option><option value="365">Unchanged 1+ year</option><option value="730">Unchanged 2+ years</option></select>
+      <select id="activity-size" aria-label="Minimum folder size"><option value="0">Any size</option><option value="104857600">100 MiB or more</option><option value="1073741824">1 GiB or more</option></select>
+      <select id="activity-sort" aria-label="Sort folder activity"><option value="oldest">Oldest first</option><option value="newest">Newest first</option><option value="size">Largest first</option></select>
+      <button id="export-activity" type="button">Export CSV</button>
     </div>
     <div class="table-wrap">
       <table id="folder-activity" aria-label="Recursive folder activity">
-        <thead><tr><th>Folder</th><th>Latest activity (UTC)</th><th class="number">Days unchanged</th><th class="number">Observed files</th><th class="number">Size</th></tr></thead>
+        <thead><tr><th>Folder</th><th>Latest activity (UTC)</th><th class="number">Days idle</th><th class="number">Files</th><th class="number">Size</th></tr></thead>
         <tbody></tbody>
       </table>
-      <p class="empty" id="no-activity" hidden>No folders match these filters.</p>
+      <p class="empty" id="no-activity"{% if folder_modifications %} hidden{% endif %}>{{ "No folders match these filters." if folder_modifications else "No subfolders found." }}</p>
       <button type="button" id="more-activity" hidden>Show more</button>
     </div>
     <noscript><p class="muted">Enable JavaScript to browse folder activity.</p></noscript>
   </section>
+  <section class="card inventory" id="explorer-section">
+    <div class="section-head"><h2>Explorer</h2><span class="badge" id="entry-count">{{ result.entries|length }} entries</span></div>
+    <p class="muted">Every scanned entry. Folder sizes include everything beneath them; symbolic links are not followed.</p>
+    <div class="controls">
+      <input id="search" type="search" placeholder="Search paths" aria-label="Search file and folder paths">
+      <select id="kind" aria-label="Filter entry kind"><option value="">All entries</option><option value="file">Files</option><option value="folder">Folders</option><option value="symlink">Symbolic links</option><option value="other">Other</option></select>
+      <select id="sort" aria-label="Sort entries"><option value="path"{% if sort_by == "path" %} selected{% endif %}>Path A-Z</option><option value="size"{% if sort_by == "size" %} selected{% endif %}>Largest first</option><option value="modified"{% if sort_by == "modified" %} selected{% endif %}>Newest first</option></select>
+      <button id="export-entries" type="button">Export CSV</button>
+    </div>
+    <noscript><p class="muted">JavaScript is required to browse the entry list.</p></noscript>
+    <div class="table-wrap">
+      <table id="explorer" aria-label="All scanned files and folders">
+        <thead><tr><th>Path</th><th>Kind</th><th class="number">Size</th><th>Modified (UTC)</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p class="empty" id="no-matches" {% if result.entries %}hidden{% endif %}>No matching entries.</p>
+      <p class="empty"><button type="button" id="more-entries" hidden>Show more</button></p>
+    </div>
+  </section>
   <script type="application/json" id="entries-data">{{ entries_data|tojson }}</script>
   <script type="application/json" id="folders-data">{{ folders_data|tojson }}</script>
   <script type="application/json" id="activity-data">{{ activity_data|tojson }}</script>
-  <footer><span>Generated {{ result.created_at }} &middot; {{ result.excluded_count }} entries pruned{% if result.small_count %} &middot; {{ result.small_count }} files under {{ min_size|size }} ignored ({{ result.small_size|size }}){% endif %}</span><span>statsfolder &middot; Offline by design. No external assets.</span></footer>
+  <footer><span>{{ "{:,}".format(result.excluded_count) }} entries pruned &middot; {{ result.symlink_count }} symlinks not followed{% if result.small_count %} &middot; {{ result.small_count }} files under {{ min_size|size }} ignored ({{ result.small_size|size }}){% endif %}</span><span>statsfolder &middot; offline, no external assets</span></footer>
 </div>
 <script>
   "use strict";
   const theme = document.getElementById("theme");
+  const prefersDark = window.matchMedia("(prefers-color-scheme: dark)");
+  const currentTheme = () => document.documentElement.dataset.theme || (prefersDark.matches ? "dark" : "light");
+  const syncTheme = () => theme.setAttribute("aria-pressed", String(currentTheme() === "dark"));
   theme.addEventListener("click", () => {
-    const light = document.body.classList.toggle("light");
-    theme.setAttribute("aria-pressed", String(light));
+    const next = currentTheme() === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem("statsfolder-theme", next); } catch (error) {}
+    syncTheme();
   });
+  prefersDark.addEventListener?.("change", syncTheme);
+  syncTheme();
   const PAGE = 500;
   const UNITS = ["B", "KiB", "MiB", "GiB", "TiB", "PiB"];
   const KINDS = ["file", "folder", "symlink", "other"];
@@ -644,7 +711,8 @@
       `${current.name}: ${formatSize(current.size)}, ${count.toLocaleString()} items. Tile sizes are relative to this view.`;
     document.getElementById("treemap-empty").hidden = current.size > 0;
     treemap.hidden = current.size === 0;
-    const colors = new Map(nodes.map((node, index) => [node, `hsl(${index * 137.508 % 360}, 55%, 30%)`]));
+    // One hue, stepped lightness: calm, with neighbours still distinct.
+    const colors = new Map(nodes.map((node, index) => [node, `hsl(${243 - (index % 7) * 4}, ${46 - (index % 7) * 3}%, ${30 + (index % 7) * 3.5}%)`]));
     const mapWidth = treemap.clientWidth, mapHeight = treemap.clientHeight;
     function layout(items, x, y, width, height) {
       if (!items.length) return;
@@ -698,42 +766,6 @@
   treemapMode.addEventListener("change", buildTreemap);
   buildTreemap();
   new ResizeObserver(() => renderTreemap()).observe(treemap);
-
-  const folders = JSON.parse(document.getElementById("folders-data").textContent);
-  const folderBody = document.querySelector("#folder-modifications tbody");
-  const folderOrder = document.getElementById("folder-order");
-  const moreFolders = document.getElementById("more-folders");
-  let folderShown = 0;
-  function appendFolders() {
-    const fragment = document.createDocumentFragment();
-    for (const [path, modified, latest, count, size] of folders.slice(folderShown, folderShown + PAGE)) {
-      const row = document.createElement("tr");
-      cell(row, path, "path");
-      cell(row, formatDate(modified), "number");
-      cell(row, latest === null ? "No regular files" : formatDate(latest), "number");
-      cell(row, String(count), "number");
-      cell(row, formatSize(size), "number");
-      fragment.appendChild(row);
-    }
-    folderShown = Math.min(folders.length, folderShown + PAGE);
-    folderBody.appendChild(fragment);
-    moreFolders.hidden = folderShown >= folders.length;
-  }
-  function refreshFolders() {
-    const direction = folderOrder.value === "oldest" ? 1 : -1;
-    folders.sort((a, b) => direction * (a[1] - b[1]) || byPath(a, b));
-    folderBody.replaceChildren();
-    folderShown = 0;
-    appendFolders();
-  }
-  folderOrder.addEventListener("change", refreshFolders);
-  moreFolders.addEventListener("click", appendFolders);
-  if (folders.length) refreshFolders();
-  document.getElementById("export-folders").disabled = folders.length === 0;
-  document.getElementById("export-folders").addEventListener("click", () => downloadCsv(
-    "folder-timeline", ["folder", "modified_utc", "latest_file_modified_utc", "file_count", "size_bytes"],
-    folders.map(([path, modified, latest, count, size]) => [path, new Date(modified * 1000).toISOString(),
-      latest === null ? "" : new Date(latest * 1000).toISOString(), count, size])));
 
   const activity = JSON.parse(document.getElementById("activity-data").textContent);
   const activityBody = document.querySelector("#folder-activity tbody");

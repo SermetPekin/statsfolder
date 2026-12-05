@@ -16,9 +16,9 @@ statsfolder ./my-project
 
 | Question | Answer |
 | --- | --- |
-| Where is my space going? | Interactive treemap, file types, folder footprints. |
+| Where is my space going? | Interactive treemap, file types, largest folders. |
 | Which files are biggest? | Top 20 files and plain-language insights. |
-| Which folders are stale? | Folder activity and modification timeline. |
+| Which folders are stale? | Folder activity, filtered by inactivity and size. |
 | Any duplicates? | Optional analysis with `--duplicates`. |
 | What changed since last time? | Compare against a saved JSON scan. |
 | No browser? | `--summary` prints highlights in the terminal. |

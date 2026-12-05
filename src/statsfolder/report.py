@@ -14,7 +14,7 @@ from jinja2 import Environment, PackageLoader, select_autoescape
 from statsfolder.comparison import ScanComparison
 from statsfolder.scanner import DuplicateGroup, ScanResult, SortOrder
 
-COLORS = ("#38bdf8", "#a78bfa", "#34d399", "#fb923c", "#f472b6", "#facc15", "#94a3b8")
+COLORS = ("#4338ca", "#4f46e5", "#6366f1", "#818cf8", "#a5b4fc", "#c7d2fe", "#d4d4d8")
 
 
 def format_size(size: int | float) -> str:
@@ -116,13 +116,6 @@ def render_report(
         )
     total = result.total_size
     file_count = sum(entry.kind == "file" for entry in result.entries)
-    stops: list[str] = []
-    cursor = 0.0
-    for segment in chart:
-        end = cursor + (int(segment["size"]) / total * 100 if total else 0)
-        stops.append(f"{segment['color']} {cursor:.4f}% {end:.4f}%")
-        cursor = end
-    gradient = ", ".join(stops) if total else "#334155 0% 100%"
     kinds = ("file", "folder", "symlink", "other")
     type_extensions = [str(row["extension"]) for row in types]
     type_indices = {extension: index for index, extension in enumerate(type_extensions)}
@@ -149,7 +142,6 @@ def render_report(
     ]
     return environment.get_template("report.html").render(
         result=result,
-        root_name=Path(result.root).name or result.root,
         generated=datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC"),
         title=title,
         types=types,
@@ -158,7 +150,7 @@ def render_report(
         table_types=table_types,
         min_size=result.min_size,
         chart=chart,
-        gradient=gradient,
+        colors=COLORS,
         file_count=file_count,
         total=total,
         entries_data=entries_data,
@@ -184,7 +176,6 @@ def render_report(
         direct_folders=result.direct_folder_sizes()[:20],
         duplicates=duplicates,
         dup_wasted=sum(d["wasted"] for d in duplicates) if duplicates else 0,
-        folders=result.folder_sizes()[:20],
         folder_modifications=folder_modifications,
     )
 

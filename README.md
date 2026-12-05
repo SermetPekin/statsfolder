@@ -54,7 +54,7 @@ paths; a trailing `/` matches folders only.
   those files, largest first.
 - **Largest files**, age/size buckets, and duplicate sets (with `--duplicates`).
 - **Explorer** — search, filter, and sort every entry; export any view as CSV.
-- **Folder timeline and activity** — find big folders untouched for 6+ months.
+- **Folder activity** — find big folders untouched for 6+ months.
 - **Comparison** — new/removed/changed files, folder growth, and file-type
   growth against a saved JSON baseline (by size and mtime, not content hashes).
 
